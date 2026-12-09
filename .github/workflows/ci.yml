@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [rts-rebuild]
+  pull_request:
+    branches: [rts-rebuild]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rts:
+    name: Typecheck, test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: rts/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Typecheck and production build
+        run: npm run build
+      - name: Portable single-file build
+        run: npm run portable
