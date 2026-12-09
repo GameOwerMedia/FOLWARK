@@ -1,31 +1,37 @@
-# Obrazy z rozmowy
+# Artwork and provenance
 
-Oryginaly ponizej sa zachowane bez zmian. Gra uzywa dodatkowo atlasu `sprites-prepared.png` (80 kompletnych obiektow, generowany przez `npm run assets`) oraz `terrain-higgsfield.png` (aktywny atlas terenu 2K z Higgsfield). Poprzedni `terrain-materials.png` pozostaje zachowany jako material zapasowy; opis w POPRAWKI.md.
+The 18 source sheets listed below are preserved unchanged in `public/assets/`. The game additionally uses a prepared sprite atlas and terrain materials derived from, or generated alongside, that artwork. Attribution for every generated asset is in [CREDITS.md](CREDITS.md).
 
-| Plik w grze | Oryginalna nazwa |
+## Source sheets (unchanged)
+
+| File | Content |
 | --- | --- |
-| concept-original.png | Obraz Codex 15 wrz 2026, 02_13_01.png |
-| ui-original.png | Obraz Codex 15 wrz 2026, 02_13_19.png |
-| resources.png | Obraz Codex 15 wrz 2026, 02_13_23.png |
-| animals-original.png | Obraz Codex 15 wrz 2026, 02_13_27.png |
-| buildings-original.png | Obraz Codex 15 wrz 2026, 02_13_32.png |
-| animals-work.png | Obraz Codex 15 wrz 2026, 02_13_36.png |
-| cards-original.png | Obraz Codex 15 wrz 2026, 02_13_42.png |
-| buildings-civic.png | Obraz Codex 15 wrz 2026, 02_13_46.png |
-| ui-heraldry.png | Obraz Codex 15 wrz 2026, 02_13_50.png |
-| animals-special.png | Obraz Codex 15 wrz 2026, 02_13_54.png |
-| cards-special.png | Obraz Codex 15 wrz 2026, 02_13_59.png |
-| buildings-village.png | Obraz Codex 15 wrz 2026, 02_14_03.png |
-| ui-portraits.png | Obraz Codex 15 wrz 2026, 02_14_07.png |
-| concept-farm.png | Obraz Codex 15 wrz 2026, 02_14_11.png |
-| animals-final.png | Obraz Codex 15 wrz 2026, 02_14_16.png |
-| buildings-final.png | Obraz Codex 15 wrz 2026, 02_14_20.png |
-| ui-final.png | Obraz Codex 15 wrz 2026, 02_14_24.png |
-| cards-final.png | Obraz Codex 15 wrz 2026, 02_14_29.png |
-## Drobna laka
+| concept-original.png | Concept scene: farm view with interface |
+| concept-farm.png | Concept scene: second farm view |
+| ui-original.png | Interface kit: panels, buttons, minimap frame |
+| ui-heraldry.png | Heraldry, banners, seals and interface elements |
+| ui-portraits.png | Portraits, banners and slogan signs |
+| ui-final.png | Final interface kit |
+| resources.png | Resource and status icons, key buildings |
+| animals-original.png | Animal sprites: pig, dog, horse, cow, sheep, hen |
+| animals-work.png | Working poses and carts |
+| animals-special.png | Special units: goat, ram, boar, cat, goose, duck, raven, donkey |
+| animals-final.png | Final animal sprites |
+| buildings-original.png | Buildings, fields, fences and props |
+| buildings-civic.png | Civic buildings, notice boards, carts and tombs |
+| buildings-village.png | Village buildings, market stalls and trees |
+| buildings-final.png | Final building and prop sheet |
+| cards-original.png | Unit cards |
+| cards-special.png | Special unit cards |
+| cards-final.png | Final unit cards |
 
-meadow-fine.png: osobny rastrowy material wygenerowany przez OpenAI imagegen 15.09.2026 na potrzeby tej wersji. Kierunek: drobna, przygaszona, wypasana laka widziana z gory, niskokontrastowa mikrotekstura bez duzych lisci. Zastepuje pierwszy material atlasu Higgsfield, pozostawiajac jego ziemie, wode i poszycie. Oryginalne 18 arkuszy nie zostalo zmienionych. Lacznnie 22 pliki PNG w wersji offline.
+## Derived and additional assets
 
-## Title menu
+- `sprites-prepared.png`: 80 complete objects extracted from the source sheets by alpha channel. Reproducible with `npm run assets`.
+- `terrain-higgsfield.png`: the active 2K terrain atlas (grass, soil, water, forest floor), generated with Higgsfield.
+- `terrain-materials.png`: the previous terrain atlas, kept as a fallback. Generated with OpenAI image generation on 2026-09-15.
+- `meadow-fine.png`: a fine, muted, low-contrast pasture micro-texture without large leaves, generated with OpenAI image generation on 2026-09-15. It replaces the meadow tile of the Higgsfield atlas and keeps its soil, water and forest-floor tiles.
+- `menu-keyart.png` and `menu-keyart-portrait.png`: title artwork generated with the built-in OpenAI image tool on 2026-09-15; the exact model version was not exposed. Details: [MENU-ART.md](MENU-ART.md).
+- `menu-cover-loop.mp4`: a short animated loop of the title artwork, generated with Higgsfield. Details: [docs/MENU-COVER.md](docs/MENU-COVER.md).
 
-menu-keyart.png and menu-keyart-portrait.png were generated with the built-in OpenAI image tool on 2026-09-15. Prompts: MENU-ART.md. The exact model version was not exposed. Both assets are included offline, bringing the PNG total to 24. Existing source artwork remains unchanged.
+All assets are included offline. The source sheets remain unchanged.

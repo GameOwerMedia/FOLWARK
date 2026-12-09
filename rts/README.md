@@ -14,7 +14,7 @@ The start menu uses two generated title illustrations: a widescreen scene and a 
 Otworz dwuklikiem `portable/GRAJ-FOLWARK.html` (lub dostarczony osobno plik `GRAJ-FOLWARK.html`) w Chrome albo Edge.
 Wszystkie 18 dostarczonych obrazow, przygotowany atlas obiektow, trzy materialy terenu (atlas 2K z Higgsfield, drobna laka OpenAI i poprzedni zapasowy), dwie ilustracje menu, czcionki i kod sa w tym pliku. Nie potrzeba serwera, instalacji ani internetu.
 Plik jest duzy, poniewaz zawiera takze oryginalne grafiki w pelnej rozdzielczosci.
-Szczegoly poprawionej wersji: [POPRAWKI.md](POPRAWKI.md).
+Szczegoly poprawionej wersji: [CHANGELOG.md](CHANGELOG.md).
 
 ## Cel
 
@@ -158,12 +158,12 @@ npm run portable
 - `public/assets/`: 18 niezmienionych oryginalow oraz cztery dodatkowe pliki terenu i atlasu.
 - `tests/simulation.test.ts`: testy gospodarki, budowy, transportu, zapisu, polityki i pelnego scenariusza.
 
-Test przegladarki: `npx playwright-cli -s=folwark open http://127.0.0.1:5177 --browser chrome`, a potem
+Test przegladarki: `npx playwright-cli -s=folwark open http://localhost:5177 --browser chrome`, a potem
 `npx playwright-cli -s=folwark run-code --filename scripts/browser-smoke.js`.
 Nowe funkcje sprawdza rowniez skrypt scripts/development-browser.js (drogi, przeciaganie kamery, budowa, zaloga, handel i polityka).
 Skrypt scripts/survival-browser.js sprawdza nowe panele, dekrety, potwierdzenia, ogrzewanie, kontrakt i sasiadow na 5 rozmiarach ekranu.
 Menu, miejsca zapisu, import/eksport, trwale opcje i handel regionalny sprawdza scripts/menu-region-browser.js; najpierw uruchom `node --import tsx scripts/menu-fixtures.ts`.
-Skrypt offline-smoke dokumentuje test lokalnego pliku; jego adres pliku trzeba dostosowac po przeniesieniu projektu.
+Skrypt offline-smoke dokumentuje test lokalnego pliku; adres pliku podaje zmienna srodowiskowa FOLWARK_PORTABLE_URL.
 
 ## Weryfikacja
 
