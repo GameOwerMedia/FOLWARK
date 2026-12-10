@@ -1,5 +1,11 @@
+import {publish} from './Chronicle';
 import type {World,Resident} from './World';
 export type System='council'|'directorate'|'commune';
+export const constitutions:Record<System,{name:string;effect:string;work:number;hunger:number;grievance:number;diplomacy:number;fear:number;privilege:number}>={
+ council:{name:'Rada obywatelska',effect:'Misje dyplomatyczne -15%. Przywileje szybciej budza krzywde. Strach opada szybciej.',work:1,hunger:1,grievance:0,diplomacy:.85,fear:1.35,privilege:1.8},
+ directorate:{name:'Dyrektoriat',effect:'+12% pracy i +8% glodu. Strach opada wolno. Przywileje mniej bola politycznie.',work:1.12,hunger:1.08,grievance:.0011,diplomacy:1,fear:.4,privilege:.55},
+ commune:{name:'Komuna',effect:'-10% pracy, wolniejszy glod, krzywda maleje. Przywileje sa politycznie drogie.',work:.9,hunger:.82,grievance:-.0011,diplomacy:1,fear:1.15,privilege:2},
+};
 export type Talent='artisan'|'master'|'speaker'|'diplomat'|'sentinel'|'guardian';
 export const talents:Record<Talent,{name:string;parent:Talent|null;effect:string}>={
  artisan:{name:'Rzemieslnik',parent:null,effect:'+10% pracy'},
@@ -20,13 +26,15 @@ export function learnTalent(w:World,id:string,key:Talent){
 export const laborBonus=(w:World,a:Resident)=>1+(hasTalent(w,a.id,'artisan')?.1:0)+(hasTalent(w,a.id,'master')?.2:0);
 export function chooseSystem(w:World,key:System){
  if(w.outcome||w.progression.system||!['council','directorate','commune'].includes(key)||!w.research.includes('charter'))return false;
- w.progression.system=key;w.revision++;return true;
+ w.progression.system=key;w.revision++;
+ publish(w,'Ustroj: '+constitutions[key].name+'. '+constitutions[key].effect,'Rada oglosila doskonalszy porzadek. Sprzeciw nie byl potrzebny.');
+ return true;
 }
 export function tickProgression(w:World,dt:number){
  for(const a of w.living)if(!a.path.length&&['build','produce','govern','study','harvest','wood','stone','care','guard'].includes(a.task))
   w.progression.xp[a.id]=Math.min(720,(w.progression.xp[a.id]??0)+dt*.25);
- if(w.progression.system==='commune')for(const a of w.living)a.grievance=Math.max(0,a.grievance-dt*.0005);
- if(w.progression.system==='directorate')for(const a of w.living)a.grievance=Math.min(1,a.grievance+dt*.0003);
+ const drift=w.progression.system?constitutions[w.progression.system].grievance:0;
+ if(drift)for(const a of w.living)a.grievance=Math.max(0,Math.min(1,a.grievance+dt*drift));
 }
 export function validProgression(p:Progression,units:Resident[]){
  return !!p&&(p.system===null||['council','directorate','commune'].includes(p.system))&&!!p.xp&&!!p.talents&&

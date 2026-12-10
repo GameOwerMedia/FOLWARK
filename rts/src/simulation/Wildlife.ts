@@ -1,3 +1,4 @@
+import {publish} from './Chronicle';
 import type {World,Resident} from './World';
 import type {Point} from './Navigation';
 import {hasTalent} from './Progression';
@@ -55,7 +56,19 @@ export function tickWildlife(w:World,dt:number){
   if(a){const exit={x:60,y:Math.max(110,a.y)},path=w.navigation.route(a,exit);
    if(path&&Math.hypot(path.at(-1)!.x-exit.x,path.at(-1)!.y-exit.y)<30){w.move([a.id],exit.x,exit.y);s.fleeing.push(a.id);w.log(a.name+': Probuje opuscic folwark.')}}
  }
- for(const id of s.fleeing){const a=w.living.find(a=>a.id===id);if(a&&a.x<85){s.escaped.push(id);a.path=[];a.job=null;a.task='idle';w.log(a.name+': Opuszcza folwark.')}}
+ for(const id of [...s.fleeing]){
+  const a=w.living.find(a=>a.id===id);if(!a)continue;
+  if(a.x<85){
+   s.escaped.push(id);a.path=[];a.job=null;a.task='idle';w.regime.trust=Math.max(0,w.regime.trust-.05);
+   publish(w,a.name+': Opuszcza folwark.','Pracownik zostal przeniesiony do innej brygady.');
+   continue;
+  }
+  if(!a.path.length){
+   const exit={x:60,y:Math.max(110,a.y)},path=w.navigation.route(a,exit);
+   if(path&&Math.hypot(path.at(-1)!.x-exit.x,path.at(-1)!.y-exit.y)<30)w.move([a.id],exit.x,exit.y);
+   else{s.fleeing=s.fleeing.filter(x=>x!==id);a.grievance=Math.min(1,a.grievance+.08);publish(w,a.name+': Plot zatrzymal ucieczke. Przyczyna glodu pozostaje.','Pracownik wrocil do obowiazkow. Nie bylo incydentu.')}
+  }
+ }
  s.fleeing=s.fleeing.filter(id=>!s.escaped.includes(id)&&w.living.some(a=>a.id===id));
 }
 export function validWildlife(s:WildlifeState,units:Resident[]){

@@ -1,3 +1,4 @@
+import {bulletin} from './Chronicle';
 import type {World,Resident} from './World';
 import {neighborSites} from './Landscape';
 import {hasTalent} from './Progression';
@@ -32,7 +33,11 @@ export function settleNegotiation(w:World,id:string,k:PoliticalMission,a:Residen
   // Reserve actual neighbor grain; the envoy carries it back, never creates stock.
   n.stock.grain-=40;f.influence=Math.min(100,f.influence+10+bonus);
  }
- if(k==='liberation'){f.government=w.progression.system??'council';f.leader='Animal assembly';w.regime.relations[id]=Math.max(.6,w.regime.relations[id]);f.request='join'}
+ if(k==='liberation'){
+  const own=w.progression.system;f.government=own??'council';f.leader='Animal assembly';f.request='join';
+  if(own)w.regime.relations[id]=Math.max(.6,w.regime.relations[id]);
+  else{w.regime.relations[id]=Math.min(w.regime.relations[id],.45);w.log('Rewolucja bez wlasnej karty. Nowa rada nie ufa obietnicom.')}
+ }
  if(k==='federation'){f.affiliated=true;f.request=null}
  if(k==='adoption'){f.population--}
  return true;
@@ -53,12 +58,20 @@ export function tickForeign(w:World){
   else f.starvation=Math.max(0,f.starvation-1);
   if(f.population===0){f.collapsed=true;f.request=null;n.workers=0;n.status='shortage';w.log(neighborSites.find(s=>s.id===f.id)!.name+': Farma opustoszala.');continue}
   if(!f.affiliated&&f.government!=='human'&&f.influence>=50&&w.regime.relations[f.id]>=.5&&n.health<.55)f.request='join';
-  if(f.affiliated&&n.stock.grain>100){
-   const amount=Math.min(20,n.stock.grain-100,w.capacity-w.economy.grain);if(amount>0){n.stock.grain-=amount;w.economy.grain+=amount}
+  if(f.affiliated){
+   const name=neighborSites.find(s=>s.id===f.id)!.name;
+   if(w.regime.trust<.4||w.regime.integrity<.45){
+    f.influence=Math.max(0,f.influence-8);
+    if(f.influence<50){f.affiliated=false;w.regime.relations[f.id]=Math.max(0,w.regime.relations[f.id]-.25);w.log(name+': Wystapila z federacji. Niskie zaufanie zerwalo wspolne dostawy.');bulletin(w,w.regime.press==='censored'?'Sojusznik potwierdzil przyjazn.':'Niskie zaufanie zerwalo federacje.')}
+   }else if(n.stock.grain>100){
+    const amount=Math.min(20,n.stock.grain-100,Math.max(0,w.capacity-w.economy.grain));
+    if(amount>0){n.stock.grain-=amount;w.economy.grain+=amount}
+    if(w.politics.rationPolicy==='privileged')f.influence=Math.max(0,f.influence-5);
+   }
   }
   const compatible=f.government===(w.progression.system??'council');
   w.regime.relations[f.id]=Math.max(0,Math.min(1,w.regime.relations[f.id]+(compatible?.015:f.government==='human'&&f.propaganda>40?-.025:0)));
-  if(!f.affiliated)f.propaganda=Math.max(0,f.propaganda-1);
+  if(!f.affiliated){f.propaganda=Math.max(0,f.propaganda-2);f.influence=Math.max(0,f.influence-1)}
  }
 }
 export function validForeign(s:ForeignState){

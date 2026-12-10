@@ -1,4 +1,7 @@
+import {bulletin} from './Chronicle';
+import {constitutions} from './Progression';
 import {treatyActive} from './Diplomacy';
+import {isPrivileged} from './Politics';
 import {mandate} from './Society';
 import { DAY_SECONDS, type World, type Resource } from './World';
 import {reserveStock,receivePayment} from './Region';
@@ -8,8 +11,8 @@ export type Edict='truth'|'propaganda'|'force'|'crackdown';
 export type Press='free'|'censored';
 export type Heating='off'|'normal'|'high';
 export type Convoy={id:number;neighbor:string;kind:'trade'|'aid'|'contract';path:Point[];x:number;y:number;cargo:Partial<Record<Resource,number>>;payment?:Partial<Record<Resource,number>>;waitUntil?:number;state:'travel'|'unload'|'abroad';leg:'outbound'|'return'};
-export type RegimeState={trust:number;integrity:number;heat:number;heating:Heating;press:Press;lies:number;nextEdict:number;forcedUntil:number;insulated:boolean;official:{day:number;text:string}[];relations:Record<string,number>;convoys:Convoy[];deaths:string[];sold:string[];revealDay:number};
-export const createRegime=():RegimeState=>({trust:.65,integrity:1,heat:.8,heating:'normal',press:'free',lies:0,nextEdict:0,forcedUntil:0,insulated:false,official:[],relations:{dwor:.5,mlyn:.65,czerwony:.4},convoys:[],deaths:[],sold:[],revealDay:0});
+export type RegimeState={trust:number;integrity:number;heat:number;heating:Heating;press:Press;lies:number;nextEdict:number;forcedUntil:number;insulated:boolean;official:{day:number;text:string}[];relations:Record<string,number>;convoys:Convoy[];deaths:string[];sold:string[];revealDay:number;hungryDays:number};
+export const createRegime=():RegimeState=>({trust:.65,integrity:1,heat:.8,heating:'normal',press:'free',lies:0,nextEdict:0,forcedUntil:0,insulated:false,official:[],relations:{dwor:.5,mlyn:.65,czerwony:.4},convoys:[],deaths:[],sold:[],revealDay:0,hungryDays:0});
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 export const edicts:Record<Edict,{name:string;cost:Partial<Record<Resource,number>>;description:string}>={
  truth:{name:'Ujawnij prawdziwe zapasy',cost:{gold:5},description:'+8 zaufania. Lojalnosc rosnie tylko, gdy istnieja zapasy.'},
@@ -19,7 +22,8 @@ export const edicts:Record<Edict,{name:string;cost:Partial<Record<Resource,numbe
 };
 export const temperature=(w:World)=>w.scenario==='survival'&&w.day<=13?(w.day<4?8:w.day<7?0:w.day<9||w.day>=11?-12:-24):({Jesien:8,Zima:-12,Wiosna:12,Lato:24})[w.season];
 export const fuelPerDay=(w:World,heating:Heating=w.regime.heating)=>(temperature(w)>=12?0:({off:0,normal:28,high:48})[heating])*(1+Math.max(0,-temperature(w))/24*1.5)*(w.regime.insulated?.7:1)*(1-w.society.bedding*.1);
-export function bulletin(w:World,text:string){w.regime.official.unshift({day:w.day,text});w.regime.official=w.regime.official.slice(0,60)}
+const dayOfYear=(day:number)=>(day-1)%28+1;
+function speak(w:World,truth:string,cover:string){bulletin(w,w.regime.press==='censored'?cover:truth)}
 export function edictReason(w:World,key:Edict){
  if(w.outcome)return 'Rozgrywka zakonczona';
  if(w.time<w.regime.nextEdict)return 'Nastepny dekret za '+Math.ceil((w.regime.nextEdict-w.time)/DAY_SECONDS*24)+' godz.';
@@ -33,8 +37,8 @@ export function issueEdict(w:World,key:Edict){
  const r=w.regime;w.pay(edicts[key].cost);r.nextEdict=w.time+DAY_SECONDS;
  if(key==='truth'){r.trust=clamp(r.trust+.08);for(const a of w.living)a.loyalty=clamp(a.loyalty+(w.economy.grain>80?.06:-.02));bulletin(w,'Rzeczywisty stan stodoly: '+Math.floor(w.economy.grain)+' workow zboza.')}
  if(key==='propaganda'){r.lies++;r.integrity=clamp(r.integrity-.1);for(const a of w.living)a.loyalty=clamp(a.loyalty+.12);bulletin(w,'Zbiory sa rekordowe. Rada zapewnia: kazdy bedzie syty.')}
- if(key==='force'){r.forcedUntil=w.time+DAY_SECONDS;r.integrity=clamp(r.integrity-.12);for(const a of w.living){a.fear=clamp(a.fear+.1);a.grievance=clamp(a.grievance+.06)}bulletin(w,'Wszyscy dobrowolnie zgodzili sie pracowac dluzej.')}
- if(key==='crackdown'){r.integrity=clamp(r.integrity-.2);r.trust=clamp(r.trust-.15);for(const a of w.living.filter(a=>!['pig','dog'].includes(a.species))){a.fear=clamp(a.fear+.25);a.grievance=clamp(a.grievance+.12);a.loyalty=clamp(a.loyalty-.12);a.health=clamp(a.health-.08)}bulletin(w,'Straz pokojowo przywrocila porzadek.');r.relations.mlyn=clamp(r.relations.mlyn-.2)}
+ if(key==='force'){r.forcedUntil=w.time+DAY_SECONDS;r.integrity=clamp(r.integrity-.12);for(const a of w.living){a.fear=clamp(a.fear+.1);a.grievance=clamp(a.grievance+.06)}speak(w,'Rada nakazala przymusowa zmiane. Praca rosnie, ciala placa.','Wszyscy dobrowolnie zgodzili sie pracowac dluzej.')}
+ if(key==='crackdown'){r.integrity=clamp(r.integrity-.2);r.trust=clamp(r.trust-.15);for(const a of w.living.filter(a=>!['pig','dog'].includes(a.species))){a.fear=clamp(a.fear+.25);a.grievance=clamp(a.grievance+.12);a.loyalty=clamp(a.loyalty-.12);a.health=clamp(a.health-.08)}speak(w,'Straz ranila pracownikow. Porzadek zostal wymuszony.','Straz pokojowo przywrocila porzadek.');r.relations.mlyn=clamp(r.relations.mlyn-.2)}
  w.log('Dekret: '+edicts[key].name+'.');recordDeaths(w);return true;
 }
 export function setPress(w:World,press:Press){
@@ -70,13 +74,14 @@ export function tickRegime(w:World,dt:number){
    a.loyalty=clamp(a.loyalty+dt*(r.trust-.5)*.001);
    a.grievance=clamp(a.grievance+dt*Math.max(0,.4-r.trust)*.003);
   }
-  a.fear=clamp(a.fear-dt*(r.press==='censored'?.00015:.0007));
+  const fearMul=w.progression.system?constitutions[w.progression.system].fear:1;
+  a.fear=clamp(a.fear-dt*(r.press==='censored'?.00015:.0007)*fearMul);
   if(w.time<r.forcedUntil&&['harvest','wood','stone','build','produce'].includes(a.task))a.health=clamp(a.health-dt*.0018);
  }
  if(r.lies>0&&w.economy.grain+w.resources.bread<55&&r.revealDay!==w.day){
   r.revealDay=w.day;r.lies--;r.trust=clamp(r.trust-.2);
   for(const a of w.living){a.loyalty=clamp(a.loyalty-.18);a.grievance=clamp(a.grievance+.14)}
-  w.log('Pusta miska obalila komunikat o rekordowych zbiorach. Zaufanie do rady spadlo.');bulletin(w,'W dostawach wystapily przejsciowe trudnosci.');
+  w.log('Pusta miska obalila komunikat o rekordowych zbiorach. Zaufanie do rady spadlo.');speak(w,'Pusta miska obalila komunikat o rekordowych zbiorach. Zaufanie do rady spadlo.','W dostawach wystapily przejsciowe trudnosci.');
  }
  for(const c of r.convoys){
   const site=tradeSites.find(n=>n.id===c.neighbor)!,barn=w.buildings.find(b=>b.kind==='barn'&&b.progress>=1);
@@ -110,19 +115,60 @@ export function tickRegime(w:World,dt:number){
  }
  r.convoys=r.convoys.filter(c=>!delivered.includes(c));recordDeaths(w);
 }
+function foodOnHand(w:World){return w.resources.milk+w.resources.eggs+w.resources.bread*2+w.economy.grain}
+function drawFood(w:World,units:number){
+ let need=Math.max(0,units);
+ for(const k of ['milk','eggs'] as const){const n=Math.min(w.resources[k],need);w.resources[k]-=n;need-=n}
+ const bread=Math.min(w.resources.bread,need/2);w.resources.bread-=bread;need-=bread*2;
+ const grain=Math.min(w.economy.grain,need);w.economy.grain-=grain;need-=grain;
+ return units-need;
+}
+function noteShortage(w:World){
+ const r=w.regime;r.hungryDays=(r.hungryDays??0)+1;r.trust=clamp(r.trust-.06);
+ w.log('Nie starczylo racji dziennych dla wszystkich.');
+ speak(w,'Nie starczylo racji dziennych dla wszystkich.','Racje wydano zgodnie z planem. Nikt nie glodowal.');
+ if(r.hungryDays>=4){w.event=null;w.outcome='Glod';w.log('Cztery dni bez racji. Glod zlamal rade.')}
+}
 export function dailyRegime(w:World){
- const r=w.regime;if(w.scenario!=='survival')return;
- let need=w.living.length*2;for(const k of ['milk','eggs'] as const){const n=Math.min(w.resources[k],need);w.resources[k]-=n;need-=n}
- const bread=Math.min(w.resources.bread,need/2);w.resources.bread-=bread;
- const grain=Math.min(w.economy.grain,need-bread*2);w.economy.grain-=grain;
- if(grain+bread*2<need){r.trust=clamp(r.trust-.06);w.log('Nie starczylo racji dziennych dla wszystkich.');for(const a of w.living)a.hunger=clamp(a.hunger+.12)}
- else{for(const a of w.living)a.hunger=clamp(a.hunger-.12);bulletin(w,'Wydano dzienne racje.')}
- if(w.day===3)w.event={title:'Prawda przy pustym stole',text:'Rada chce oglosic sukces. Pracownicy prosza o wspolny posilek, nie o przemowienie.',choices:[{label:'Wydaj 25 zboza. +8 zaufania.',effect:{grain:-25},trust:.08},{label:'Obiecaj poprawe bez wydawania zapasow. -8 zaufania.',effect:{},trust:-.08,integrity:-.06}]};
- if(w.day===5)w.event={title:'Ciala pamietaja',text:'Dwoje pracownikow zasypia przy pracy. Straz proponuje nazwac to sabotazem.',choices:[{label:'Oplac przerwe i opieke: 15 monet. +8 zaufania.',effect:{gold:-15},trust:.08},{label:'Nazwij ich sabotezystami. +10 strachu, -15 uczciwosci.',effect:{},fear:.1,trust:-.1,integrity:-.15}]};
- if(w.day===7)w.event={title:'Zima przekracza brame',text:'Temperatura spada do -12 stopni. Ocalenie folwarku wymaga opalu i ludzi zdolnych do pracy.',choices:[{label:'Rozdaj dodatkowe racje: 30 zboza. +10 zaufania.',effect:{grain:-30},trust:.1},{label:'Zachowaj zapasy. Nie wszyscy zrozumieja.',effect:{},trust:-.04}]};
+ const r=w.regime;if(w.scenario!=='survival'||w.outcome)return;
+ const living=w.living;
+ if(w.politics.rationPolicy==='privileged'){
+  const ranked=[...living].sort((a,b)=>Number(isPrivileged(b,w.politics))-Number(isPrivileged(a,w.politics))||a.id.localeCompare(b.id));
+  const budget=ranked.reduce((sum,a)=>sum+ (isPrivileged(a,w.politics)?3:1),0);
+  const short=foodOnHand(w)+1e-6<budget;
+  for(const a of ranked){
+   const share=isPrivileged(a,w.politics)?3:1,got=drawFood(w,share);
+   if(got+1e-6<share){a.hunger=clamp(a.hunger+.16);if(!isPrivileged(a,w.politics))a.grievance=clamp(a.grievance+.06)}
+   else a.hunger=clamp(a.hunger-(isPrivileged(a,w.politics)?.18:.05));
+  }
+  if(short)noteShortage(w);else r.hungryDays=0;
+ }else{
+  let need=living.length*2;for(const k of ['milk','eggs'] as const){const n=Math.min(w.resources[k],need);w.resources[k]-=n;need-=n}
+  const bread=Math.min(w.resources.bread,need/2);w.resources.bread-=bread;
+  const grain=Math.min(w.economy.grain,need-bread*2);w.economy.grain-=grain;
+  if(grain+bread*2<need){for(const a of living)a.hunger=clamp(a.hunger+.12);noteShortage(w)}
+  else{r.hungryDays=0;for(const a of living)a.hunger=clamp(a.hunger-.12)}
+ }
+ if(w.outcome)return;
+ const doy=dayOfYear(w.day),year=w.calendar.year,scale=1+(year-1)*.5,cost=(n:number)=>Math.max(1,Math.round(n*scale));
+ const lie={label:year===1?'Obiecaj poprawe bez wydawania zapasow. -8 zaufania.':'Obiecaj poprawe bez wydawania zapasow.',effect:{},trust:-.08,integrity:-.06,truth:'Rada obiecala poprawe i nie ruszyla zapasow.',cover:'Rada oglosila poprawe zaopatrzenia. Miski sie napelnia.'};
+ if(doy===3)w.event={title:'Prawda przy pustym stole',text:'Rada chce oglosic sukces. Pracownicy prosza o wspolny posilek, nie o przemowienie.',choices:[{label:year===1?'Wydaj 25 zboza. +8 zaufania.':'Wydaj zboze na wspolny stol: '+cost(25),effect:{grain:-cost(25)},trust:.08},{...lie}]};
+ if(doy===5)w.event={title:'Ciala pamietaja',text:'Dwoje pracownikow zasypia przy pracy. Straz proponuje nazwac to sabotazem.',choices:[{label:year===1?'Oplac przerwe i opieke: 15 monet. +8 zaufania.':'Oplac przerwe i opieke: '+cost(15)+' monet.',effect:{gold:-cost(15)},trust:.08},{label:'Nazwij ich sabotezystami. +10 strachu, -15 uczciwosci.',effect:{},fear:.1,trust:-.1,integrity:-.15,harm:.18,truth:'Dwoch pracownikow nazwano sabotezystami. Straz ich ranila.',cover:'Dwoch sabotezystow zostalo pouczonych. Praca trwa.'}]};
+ if(doy===7)w.event={title:'Zima przekracza brame',text:year===1?'Temperatura spada do -12 stopni. Ocalenie folwarku wymaga opalu i ludzi zdolnych do pracy.':'Kolejna zima pyta, kto dostanie racje, a kto nie.',choices:[{label:year===1?'Rozdaj dodatkowe racje: 30 zboza. +10 zaufania.':'Rozdaj dodatkowe racje: '+cost(30)+' zboza.',effect:{grain:-cost(30)},trust:.1},{label:'Zachowaj zapasy. Nie wszyscy zrozumieja.',effect:{},trust:year===1?-.04:-.08,integrity:year===1?undefined:-.04,truth:'Rada zachowala zapasy i odmowila dodatkowych racji.',cover:'Zapasy sa bezpieczne. Wspolnota zrozumiala decyzje.'}]};
  if(w.day===11){
   if(w.living.length<8||r.heat<.4){w.event=null;w.outcome='Cena przetrwania';w.log('Za malo mieszkancow lub ciepla, by utrzymac wspolnote.')}
-  else w.log('Pierwszy kryzys przetrwany. Zima jeszcze trwa; wiosna nadejdzie w dniu 14.');
+  else{
+   const honest=r.integrity>.55;
+   const verdict=honest?'Zima minela. Zwierzeta zachowaly prawo do wlasnego glosu.':'Zima minela. Folwark ocalal, lecz dawni ciemiezyciele maja nowych nastepcow.';
+   w.log('Pierwszy kryzys przetrwany. Zima jeszcze trwa; wiosna nadejdzie w dniu 14.');
+   w.log(verdict);
+   speak(w,verdict,'Rada zwyciezyla zime. Straty nie wystapily.');
+  }
+ }
+ if(!w.outcome&&year>1&&w.calendar.season==='Zima'&&w.calendar.day===1){
+  const food=foodOnHand(w),ready=w.living.length>=8&&r.heat>=.4&&food>=w.living.length*4;
+  if(!ready){w.event=null;w.outcome='Druga zima';w.log('Kolejna zima zastala folwark bez ciepla, ludzi albo zapasow.')}
+  else w.log('Kolejna zima zastala przygotowany folwark. Rachunek nie jest zamkniety.');
  }
  if(w.calendar.day===1&&w.day>1){
   const messages={Zima:'Nadeszla zima. Pola nie odrastaja, a kwatery potrzebuja opalu.',Wiosna:'Nadeszla wiosna. Odwilz odslania ziemie; zaczyna sie sezon wzrostu.',Lato:'Nadeszlo lato. Zbiory maja zabezpieczyc nastepna zime.',Jesien:'Nowy rok folwarku. Jesien przynosi ostatnie zbiory przed mrozem.'};
@@ -166,6 +212,7 @@ export function validRegime(raw:unknown):raw is RegimeState{
  const r=raw as RegimeState,finite=(n:unknown)=>typeof n==='number'&&Number.isFinite(n),unit=(n:unknown)=>finite(n)&&(n as number)>=0&&(n as number)<=1;
  const point=(p:Point)=>p&&finite(p.x)&&finite(p.y)&&p.x>=0&&p.x<=5400&&p.y>=0&&p.y<=3600;
  if(!r||![r.trust,r.integrity,r.heat].every(unit)||!['off','normal','high'].includes(r.heating)||!['free','censored'].includes(r.press)||typeof r.insulated!=='boolean'||![r.lies,r.nextEdict,r.forcedUntil,r.revealDay].every(n=>finite(n)&&n>=0))return false;
+ if(r.hungryDays!==undefined&&(!Number.isInteger(r.hungryDays)||r.hungryDays<0||r.hungryDays>40))return false;
  if(!r.relations||neighborSites.some(n=>!unit(r.relations[n.id]))||!Array.isArray(r.convoys)||r.convoys.length>4||!Array.isArray(r.official)||r.official.some(e=>!e||!finite(e.day)||typeof e.text!=='string'))return false;
  if(![r.deaths,r.sold].every(a=>Array.isArray(a)&&a.every(id=>typeof id==='string')&&new Set(a).size===a.length))return false;
  if(new Set(r.convoys.map(c=>c?.id)).size!==r.convoys.length||new Set(r.convoys.map(c=>c?.neighbor)).size!==r.convoys.length)return false;

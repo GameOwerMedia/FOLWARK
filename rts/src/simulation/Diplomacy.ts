@@ -1,6 +1,7 @@
 import {politicalMissions,isPolitical,canNegotiate,settleNegotiation,type PoliticalMission} from './ForeignPolitics';
 import type {World,Resident} from './World';
 import {neighborSites} from './Landscape';
+import {constitutions} from './Progression';
 import {mandate} from './Society';
 export type Treaty='trade'|'nonaggression'|'knowledge'|PoliticalMission;
 export const treaties:Record<Treaty,{name:string;description:string;cost:number}>={
@@ -14,7 +15,7 @@ export type DiplomacyState={missions:Embassy[];agreements:{neighbor:string;kind:
 export const createDiplomacy=():DiplomacyState=>({missions:[],agreements:[]});
 export const onMission=(w:World,id:string)=>w.diplomacy.missions.some(m=>m.unitId===id);
 export const treatyActive=(w:World,neighbor:string,kind:Treaty)=>w.diplomacy.agreements.some(a=>a.neighbor===neighbor&&a.kind===kind&&a.until>w.time);
-export function envoyCost(w:World,kind:Treaty){return Math.ceil(treaties[kind].cost*(mandate(w,'commerce')||w.progression.system==='council'?.85:1))}
+export function envoyCost(w:World,kind:Treaty){const diplomacy=w.progression.system?constitutions[w.progression.system].diplomacy:1;return Math.ceil(treaties[kind].cost*(mandate(w,'commerce')?constitutions.council.diplomacy:diplomacy))}
 export function sendEnvoy(w:World,id:string,neighbor:string,kind:Treaty){
  const a=w.living.find(a=>a.id===id),site=neighborSites.find(n=>n.id===neighbor);
  if(w.outcome||!a||!['raven','pig'].includes(a.species)||!site||!Object.hasOwn(treaties,kind)||a.health<.3||a.fatigue>.8||onMission(w,id)||w.diplomacy.missions.some(m=>m.neighbor===neighbor)||treatyActive(w,neighbor,kind))return false;

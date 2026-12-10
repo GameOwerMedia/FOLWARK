@@ -1,3 +1,4 @@
+import {bulletin} from './Chronicle';
 import type {World,Resident} from './World';
 import type {Species} from './Animal';
 export type Platform='solidarity'|'industry'|'security'|'learning'|'commerce';
@@ -37,7 +38,8 @@ export function elect(w:World){
  const votes=polls(w),winner=[...w.living].sort((a,b)=>votes[b.id]-votes[a.id]||a.id.localeCompare(b.id))[0];
  const s=w.society;s.leaderId=winner.id;s.lastWinner=winner.id;s.platform=s.nominations[winner.id]??preferredPlatform(winner);s.votes=votes;s.term++;s.nextElection=w.time+130;s.campaigns={};s.nominations={};
  w.politics.leaderSpecies=winner.species;w.regime.trust=Math.min(1,w.regime.trust+.05);w.regime.integrity=Math.min(1,w.regime.integrity+.03);
- w.log('Wybory: '+winner.name+' / '+votes[winner.id]+' glosow. '+platforms[s.platform].name+'.');w.revision++;return true;
+ const result='Wybory: '+winner.name+' / '+votes[winner.id]+' glosow. '+platforms[s.platform].name+'.';
+ w.log(result);bulletin(w,w.regime.press==='censored'?'Zgromadzenie jednoglosnie potwierdzilo przywodce.':result);w.revision++;return true;
 }
 export function tickSociety(w:World){
  if(w.society.leaderId&&!w.living.some(a=>a.id===w.society.leaderId)){w.society.leaderId=null;w.society.nextElection=w.time;w.politics.leaderSpecies=undefined;w.log('Przywodca nie zyje. Zgromadzenie musi wybrac nastepce.')}

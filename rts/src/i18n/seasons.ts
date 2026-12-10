@@ -31,4 +31,5 @@ Nadeszla zima. Pola nie odrastaja, a kwatery potrzebuja opalu.|Winter has arrive
 Nadeszla wiosna. Odwilz odslania ziemie; zaczyna sie sezon wzrostu.|Spring has arrived. The thaw reveals the soil; the growing season begins.
 Nadeszlo lato. Zbiory maja zabezpieczyc nastepna zime.|Summer has arrived. The harvest must provide for the next winter.
 Nowy rok folwarku. Jesien przynosi ostatnie zbiory przed mrozem.|A new farm year. Autumn brings the last harvest before frost.
+Odwilz i rachunek|The thaw and the reckoning
 `;

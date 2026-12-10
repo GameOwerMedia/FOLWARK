@@ -36,7 +36,8 @@ export function tickRegion(w:World,dt:number){
    const food=grain+bread*2;
    const fuel=winter?Math.min(n.stock.wood,12):0;n.stock.wood-=fuel;
    n.health=Math.max(0,Math.min(1,n.health+(food<need||winter&&fuel<12?-.16:.025)));
-   if(w.day===3&&n.id==='czerwony'||w.day===5&&n.id==='mlyn'){
+   const doy=(w.day-1)%28+1;
+   if(doy===3&&n.id==='czerwony'||doy===5&&n.id==='mlyn'){
     n.disruptedUntil=w.time+65;n.status=n.id==='mlyn'?'storm':'strike';
     w.log((n.id==='mlyn'?'Wichura zatrzymala Wolny Mlyn.':'Strajk w Czerwonym Folwarku.')+' Pomoc zywnosciowa moze wznowic prace.');
    }

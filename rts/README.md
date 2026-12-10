@@ -178,3 +178,13 @@ To lokalna, grywalna pierwsza wersja scenariusza RTS. Nie zawiera wszystkich sys
 
 Buildable fences and gates, wildlife, political missions, larger region and progression trees:
 see [FRONTIERS.md](docs/FRONTIERS.md). Saves now use version 8, with migration from earlier releases.
+
+## Logic and stakes
+
+The chronicle and the official bulletin now disagree only when censorship is on. A free press prints the same verdict the chronicle keeps: an exposed harvest lie, a forced shift, a beating, a departure, an election and the day-11 judgment. Censorship still pays 12 coins and still hides the name.
+
+Privileged rations feed the leader's species and the dogs first (3 units, then 1). Equal rations stay 2 per resident. Four days without a full issue end survival by hunger. A second winter, on day 35, ends the rule if warmth, population or stores are short. Neighbour strikes and the three survival dilemmas return every year, and the later years cost more.
+
+The three charters are exclusive and now pull in different directions: the civic council cheapens diplomacy and makes privilege politically expensive; the directorate works harder, hungers faster and holds fear; the commune works slower, hungers slower and sheds grievance. A federation keeps sending surplus only while trust stays at 40% and integrity at 45%. Overthrowing a human farm without your own charter does not make that farm ready to join.
+
+Details and the bugs behind these rules: [POPRAWKI.md](POPRAWKI.md).

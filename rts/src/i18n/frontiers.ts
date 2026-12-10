@@ -58,4 +58,14 @@ Prosba o zywnosc.|Request for food.
 Farma opustoszala.|The farm has collapsed.
 Brak miejsc. Mieszkaniec pozostal u sasiada.|No housing available. The resident stayed at their home farm.
 Wplywy i przylaczenie|Influence and federation
+Rada obywatelska|Civic council
+Dyrektoriat|Directorate
+Komuna|Commune
+Misje dyplomatyczne -15%. Przywileje szybciej budza krzywde. Strach opada szybciej.|Diplomatic missions cost 15% less. Privilege builds grievance faster. Fear fades faster.
++12% pracy i +8% glodu. Strach opada wolno. Przywileje mniej bola politycznie.|+12% labour and +8% hunger. Fear fades slowly. Privilege hurts less politically.
+-10% pracy, wolniejszy glod, krzywda maleje. Przywileje sa politycznie drogie.|-10% labour, slower hunger, grievance falls. Privilege is politically expensive.
+Plot zatrzymal ucieczke. Przyczyna glodu pozostaje.|The fence stopped the escape. The cause of the hunger remains.
+Pracownik zostal przeniesiony do innej brygady.|The worker was transferred to another crew.
+Pracownik wrocil do obowiazkow. Nie bylo incydentu.|The worker returned to duty. There was no incident.
+Ustroj|Political system
 `;
