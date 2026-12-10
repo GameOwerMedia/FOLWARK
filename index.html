@@ -1,4 +1,8 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FOLWARK — a political systems simulator</title>
 <style>
   :root {
@@ -366,6 +370,7 @@
   .journal .feed .x { color: var(--red-hi); }
   .journal .feed .n { color: var(--cold); font-style: italic; }
   .official .feed div { font-family: var(--serif); font-style: italic; font-size: 12.5px; line-height: 1.5; color: var(--bone); }
+  .official .feed .t { font-family: var(--mono); font-style: normal; font-size: 10px; color: var(--cold); margin-right: 0.45em; }
   .official .feed .lie { color: var(--red-hi); }
 
   @media (max-width: 980px) {
@@ -375,7 +380,8 @@
     header .res { display: none; }
   }
 </style>
-
+</head>
+<body>
 <div class="app">
   <header>
     <img class="emblem" id="emblem" alt="" style="display:none">
@@ -408,14 +414,14 @@
         </div>
       </div>
       <div class="tabs" role="tablist">
-        <button data-tab="rule" class="on">Rule</button>
-        <button data-tab="decrees">Decrees</button>
-        <button data-tab="build">Build</button>
-        <button data-tab="market">Market</button>
-        <button data-tab="herd">Herd</button>
+        <button type="button" role="tab" id="tabbtn-rule" aria-selected="true" aria-controls="tab-rule" data-tab="rule" class="on">Rule</button>
+        <button type="button" role="tab" id="tabbtn-decrees" aria-selected="false" aria-controls="tab-decrees" data-tab="decrees">Decrees</button>
+        <button type="button" role="tab" id="tabbtn-build" aria-selected="false" aria-controls="tab-build" data-tab="build">Build</button>
+        <button type="button" role="tab" id="tabbtn-market" aria-selected="false" aria-controls="tab-market" data-tab="market">Market</button>
+        <button type="button" role="tab" id="tabbtn-herd" aria-selected="false" aria-controls="tab-herd" data-tab="herd">Herd</button>
       </div>
 
-      <div class="tabc on" id="tab-rule">
+      <div class="tabc on" id="tab-rule" role="tabpanel" aria-labelledby="tabbtn-rule">
         <h5>Constitution &middot; who may rule</h5>
         <div class="const-chips" id="constChips">
           <button data-r="pigs" class="on">Pigs</button>
@@ -436,23 +442,23 @@
         <div id="powerStats"></div>
       </div>
 
-      <div class="tabc" id="tab-decrees">
+      <div class="tabc" id="tab-decrees" role="tabpanel" aria-labelledby="tabbtn-decrees">
         <h5>Decrees of the unseen hand</h5>
         <div class="grid2" id="decrees"></div>
       </div>
 
-      <div class="tabc" id="tab-build">
+      <div class="tabc" id="tab-build" role="tabpanel" aria-labelledby="tabbtn-build">
         <h5>Construction <span class="note" style="display:inline;float:right">pick a building, then click the ground</span></h5>
         <div class="grid2" id="builds"></div>
       </div>
 
-      <div class="tabc" id="tab-market">
+      <div class="tabc" id="tab-market" role="tabpanel" aria-labelledby="tabbtn-market">
         <h5>The gate &middot; trade with the humans</h5>
         <div class="grid2" id="market"></div>
         <div class="note">every deal is haggled by Mr. Whymper &mdash; the aware animals remember who the farm trades with</div>
       </div>
 
-      <div class="tabc" id="tab-herd">
+      <div class="tabc" id="tab-herd" role="tabpanel" aria-labelledby="tabbtn-herd">
         <h5>The herd <span class="note" style="display:inline;float:right">click an animal for its papers</span></h5>
         <div class="herd" id="herd"></div>
       </div>
@@ -583,7 +589,7 @@ const NAME_POOL = {
   goat:  ['Figa', 'Gretka', 'Bella'],
   horse: ['Sorrel', 'Majka', 'Viktor'],
   dog:   ['Fang', 'Rex', 'Luna', 'Bryś'],
-  donkey:['Stary']
+  donkey:['Stary', 'Zuzia', 'Hela', 'Bronka']
 };
 const SYL_A = ['Ba', 'Bel', 'Bo', 'Da', 'Fi', 'Gre', 'Ha', 'Ka', 'Lu', 'Ma', 'Ne', 'Or', 'Pa', 'Ro', 'Sa', 'Ti', 'Wa', 'Zo'];
 const SYL_B = ['la', 'ra', 'na', 'ta', 'ma', 'sia', 'ka', 'da', 'lia', 'sza'];
@@ -653,6 +659,8 @@ function initPopulation() {
     makeAgent('Boxer',    'horse', { sex: 'm', strength: 1.25, courage: 0.55, docility: 0.95, voice: 0.3 }),
     makeAgent('Clover',   'horse', { sex: 'f', docility: 0.8, courage: 0.35 }),
     makeAgent('Benjamin', 'donkey',{ sex: 'm', docility: 0.03, courage: 0.25, voice: 0.45, age: 300 }),
+    // one jack cannot found a line; Marta is the jenny the meadow was missing
+    makeAgent('Marta',    'donkey',{ sex: 'f', docility: 0.08, courage: 0.3, voice: 0.35 }),
     makeAgent('Muriel',   'goat',  { sex: 'f', docility: 0.3, voice: 0.35 }),
     makeAgent('Bluebell', 'dog',   { sex: 'f', role: 'enforcer', courage: 0.8, docility: 0.85 }),
     makeAgent('Jessie',   'dog',   { sex: 'f', role: 'enforcer', courage: 0.8, docility: 0.85 }),
@@ -875,13 +883,23 @@ function avg(k) { const v = alive(); return v.reduce((s, a) => s + a[k], 0) / Ma
 const dissentShare = () => alive().filter(isRebel).length / Math.max(1, adults().length);
 
 // ============================== POLITICS ==============================
+// the quota is read by whoever is still alive to spin it. Squealer holds the job until he doesn't.
+function farmMouthpiece() {
+  const named = alive().find(a => a.name === 'Squealer');
+  if (named) return named.name;
+  const posted = alive().find(a => a.role === 'propagandist');
+  if (posted) return posted.name;
+  const pig = alive().filter(a => a.species === 'pig').sort((a, b) => b.voice - a.voice)[0];
+  return pig ? pig.name : null;
+}
 function announceStep() {
   if (day % 6 !== 0 || day === 0) return;
   const lie = R.propaganda * clamp(1.15 - realPC, 0, 0.9);
   announcedPC = clamp(realPC + lie, realPC, 1.6);
   const gap = announcedPC - realPC;
   if (gap > 0.12) {
-    journal('<span class="x">Squealer</span> &rarr; announces ' + Math.round(announcedPC * 100) + '% of quota &middot; real: ' + Math.round(realPC * 100) + '%');
+    const who = farmMouthpiece() || 'a notice on the barn';
+    journal('<span class="x">' + who + '</span> &rarr; announces ' + Math.round(announcedPC * 100) + '% of quota &middot; real: ' + Math.round(realPC * 100) + '%');
     official('Production reaches <span class="lie">' + Math.round(announcedPC * 100) + '% of quota</span>. The plan is ahead of schedule.');
     for (const a of alive()) if (a.docility < 0.35) a.grievance = clamp(a.grievance + gap * a.voice * 0.16, 0, 1);
   } else if (day % 12 === 0) {
@@ -898,7 +916,9 @@ function leaderDrift() {
   if (!L || day % 6 !== 0 || day === 0) return;
   const restraint = CONST.rulers === 'any' ? 0.55 : 1;
   const drift = L.ambition * 0.022 * restraint;
-  const free = (k) => day - (lastManual[k] || -999) > 144;
+  // week 0 is a real week: a slider moved before the first tick must still lock drift.
+  // a missing key means the player has not touched it (including after a new rebellion).
+  const free = (k) => !Object.prototype.hasOwnProperty.call(lastManual, k) || day - lastManual[k] > 144;
   if (free('inequality')) R.inequality = clamp(R.inequality + drift, 0, 1);
   if (free('propaganda')) R.propaganda = clamp(R.propaganda + drift * 0.8, 0, 1);
   if (free('elections')) R.elections = clamp(R.elections - drift * 0.9, 0, 1);
@@ -922,6 +942,11 @@ function runElection(snap) {
   if (!rival) {
     journal('election &rarr; no eligible opposing candidate');
     official('The leader is confirmed by <span class="lie">spontaneous acclamation</span>.');
+    return;
+  }
+  if (!voters.length) {
+    journal('election &rarr; nobody of voting age stood in the yard');
+    official('The ballot was <span class="lie">unanimous</span>. Attendance was not the point.');
     return;
   }
   let forL = 0;
@@ -1262,6 +1287,9 @@ const MARKET = [
   { id: 'horse', label: 'Buy a horse', cost: '&minus;6 wks grain', cd: 16,
     can: () => bufferDays() >= 9 && alive().length < POP_CAP,
     fn() { payFood(6); arriveAnimal('horse'); } },
+  { id: 'donkey', label: 'Buy a donkey', cost: '&minus;4 wks grain', cd: 16,
+    can: () => bufferDays() >= 7 && alive().length < POP_CAP,
+    fn() { payFood(4); arriveAnimal('donkey'); } },
   { id: 'pig', label: 'Buy a pig', cost: '&minus;5 wks grain &middot; grows the council', cd: 18,
     can: () => bufferDays() >= 8 && alive().length < POP_CAP,
     fn() { payFood(5); const p = arriveAnimal('pig', 'a pig arrives at the gate &middot; another mouth at the table'); if (p) journal('<span class="n">the pig council grows &mdash; and so does the appetite for power</span>'); } },
@@ -1384,9 +1412,11 @@ function lifeStep() {
     a.age++;
     if (a.gestCd > 0) a.gestCd--;
     const sp = SPECIES[a.species];
-    if (a.health <= 0.02 && a.hunger > 0.9) {
-      kill(a, 'starved');
-      journal(a.name + ' &rarr; starved &middot; age ' + ageStr(a));
+    // thirst can pin health at nothing while the granary is still open; that animal is dead
+    if (a.health <= 0.02 && (a.hunger > 0.9 || a.thirst > 0.75)) {
+      const ofThirst = a.hunger <= 0.9 && a.thirst > 0.75;
+      kill(a, ofThirst ? 'thirst' : 'starved');
+      journal(a.name + ' &rarr; ' + (ofThirst ? 'died of thirst' : 'starved') + ' &middot; age ' + ageStr(a));
       if (Math.random() < 0.5) official('Comrade ' + a.name + ' died <span class="lie">peacefully, of natural causes</span>.');
       continue;
     }
@@ -1451,6 +1481,9 @@ function resetRun() {
     '<div style="max-height:34vh;overflow-y:auto;border:1px solid var(--line);padding:8px 10px;margin-bottom:10px;font-family:var(--serif);font-style:italic;font-size:12.5px">' + (chronicle || '<i>No history was recorded.</i>') + '</div>' +
     'This farm lasted <b>' + yearReached + ' year' + (yearReached > 1 ? 's' : '') + '</b> &middot; ' + purgesTotal + ' purged &middot; ' + revolutions + ' revolutions &middot; ' + sacTotal + ' given to the dogs &middot; best farm so far: year <b class="gd">' + bestYear + '</b>.<br>' +
     '<span class="rd">Everything above was written under propaganda. What actually happened, only the journal knew — and the journal burns with the farm.</span>');
+  // the collapse line keeps the old date; everything else from the fallen farm burns
+  while (feedJ.children.length > 1) feedJ.removeChild(feedJ.lastChild);
+  feedO.replaceChildren();
   officialLog.length = 0;
   banner('THE HUMANS RETURN', 'a new rebellion stirs', C.bone);
   seq = 1;
@@ -1459,17 +1492,24 @@ function resetRun() {
   foodStock = 450; meatStock = 60; grassStock = 300; waterStock = 240; dogStarve = 0;
   for (const k in sacrifices) delete sacrifices[k];
   dilemmaCd = 40;
-  day = 0; announcedPC = 1; realPC = 1;
+  day = 0; dayFrac = 0; announcedPC = 1; realPC = 1;
   purgesTotal = 0; revolutions = 0; leaderSince = 0;
-  purgeCooldown = 0; riseCooldown = 20; coupCooldown = 30; famineLogged = false;
+  purgeCooldown = 0; riseCooldown = 20; coupCooldown = 30; councilCd = 0; lastElection = 0;
+  famine = false; famineLogged = false; protestActive = false;
+  lastProd = 0; lastCons = 0; lastProduce = 0;
   built = {}; construction = null; placement = null; planted = [];
   driveUntil = 0; turmoilUntil = 0; goldStreak = 0; goldenNow = false;
   groundKey = '';
   for (const k in decreeReadyAt) delete decreeReadyAt[k];
+  for (const k of Object.keys(lastManual)) delete lastManual[k];
   R.propaganda = 0.25; R.repression = 0.25; R.inequality = 0.15; R.elections = 0.55;
+  // Napoleon holds the house until the player picks; the old constitution does not
+  CONST.rulers = 'pigs';
+  [...constChips.children].forEach(c => c.classList.toggle('on', c.dataset.r === 'pigs'));
   for (const k in hist) hist[k].length = 0;
   syncSliders(); renderDecrees(); renderBuilds(); renderMarket();
   official('All animals are equal. This time <span class="lie">it will be different</span>.');
+  updatePanels();
   startMenu();
 }
 
@@ -1507,6 +1547,7 @@ const DILEMMAS = [
     when: () => meatStock < dogsAlive().length * 2 && alive().some(a => a.species === 'horse' && a.age > a.lifespan * 0.75),
     run() {
       const h = alive().filter(a => a.species === 'horse' && a.age > a.lifespan * 0.75)[0];
+      if (!h) return;
       showPopup('Whymper’s Offer', portraitImg(h) +
         'The knacker’s cart waits at the gate. Whymper offers <b>30 meat</b> for old <b>' + h.name + '</b>.<br>The dogs are hungry. The workers are watching.',
         [{ label: 'Sell ' + h.name + ' (+30 meat)', fn: () => {
@@ -1518,6 +1559,7 @@ const DILEMMAS = [
          { label: 'Refuse — he dies at home', fn: () => {
             for (const a of alive()) if (SPECIES[a.species].works) a.loyalty = clamp(a.loyalty + 0.08, 0, 1);
             journal('the gate &rarr; the knacker leaves empty &middot; ' + h.name + ' stays');
+            official(h.name + ' stays in the pasture. The leadership <span class="lie">refused the humans on principle</span>.');
           } }]);
     } },
   { id: 'rats',
@@ -1525,10 +1567,15 @@ const DILEMMAS = [
     run() {
       showPopup('Rats in the Granary',
         'Something gnaws in the dark. The stock is shrinking.',
-        [{ label: 'Poison the corners (−1.5 wks food)', fn: () => { foodStock = Math.max(0, foodStock - dailyNeedTotal() * 1.5); journal('granary &rarr; poison laid, rats gone, some grain spoiled'); } },
+        [{ label: 'Poison the corners (−1.5 wks food)', fn: () => {
+            foodStock = Math.max(0, foodStock - dailyNeedTotal() * 1.5);
+            journal('granary &rarr; poison laid, rats gone, some grain spoiled');
+            official('The granary was cleansed. <span class="lie">Not a grain was lost</span>.');
+          } },
          { label: 'Let the hens hunt (hens tire)', fn: () => {
             for (const a of alive()) if (a.species === 'hen') a.hunger = clamp(a.hunger + 0.2, 0, 1);
             journal('granary &rarr; the hens hunt the rats down &middot; feathers everywhere');
+            official('The hens <span class="lie">gladly</span> cleared the granary of vermin.');
           } }]);
     } },
   { id: 'whiskey',
@@ -1544,6 +1591,7 @@ const DILEMMAS = [
          { label: 'Pour it in the pond', fn: () => {
             for (const a of alive()) if (a.species === 'pig') { a.grievance = clamp(a.grievance + 0.12, 0, 1); a.loyalty = clamp(a.loyalty - 0.08, 0, 1); }
             journal('the whiskey feeds the fish &middot; the pigs sulk for a month');
+            official('A crate from the humans was <span class="lie">poured away untasted</span>. The leadership drinks water.');
           } }]);
     } },
   { id: 'fox',
@@ -1554,12 +1602,20 @@ const DILEMMAS = [
         [{ label: 'Double the watch (dogs hunger +)', fn: () => {
             for (const a of alive()) if (a.species === 'dog') a.hunger = clamp(a.hunger + 0.25, 0, 1);
             journal('the dogs walk the fence all night &middot; the fox finds nothing');
+            official('The dogs walked the fence. The night was <span class="lie">entirely uneventful</span>.');
           } },
          { label: 'Risk it', fn: () => {
             if (Math.random() < 0.5) {
               const hen = alive().filter(a => a.species === 'hen')[0];
-              if (hen) { kill(hen, 'taken by the fox'); journal(hen.name + ' &rarr; taken by the fox in the dark'); }
-            } else journal('the fox passes the farm by &middot; luck, not virtue');
+              if (hen) {
+                kill(hen, 'taken by the fox');
+                journal(hen.name + ' &rarr; taken by the fox in the dark');
+                official(hen.name + ' is missing. A notice blames <span class="lie">a sudden illness</span>, not a fox.');
+              }
+            } else {
+              journal('the fox passes the farm by &middot; luck, not virtue');
+              official('Tracks were reported and <span class="lie">found to be nothing</span>.');
+            }
           } }]);
     } }
 ];
@@ -1595,7 +1651,7 @@ function official(html) {
   if (R.propaganda > 0.6 && Math.random() < 0.45) line += ' <span class="lie">' + pick(GLORY) + '</span>';
   officialLog.push({ w: day, t: line });
   if (officialLog.length > 300) officialLog.shift();
-  push(feedO, line, 4);
+  push(feedO, '<span class="t">' + dateStr(day) + '</span> ' + line, 4);
 }
 
 const C = { ink: '#0B0A08', bone: '#E9E3D3', red: '#C13A26', redHi: '#E85638', cold: '#93ACB8', gold: '#D9A441',
@@ -1857,6 +1913,24 @@ function syncSliders() {
   }
 }
 
+// an amendment that unseats the current leader does not wait for the next ballot
+function seatLawfulLeader() {
+  const L = leaderOf();
+  if (!L || eligible(L)) return;
+  const heirs = alive().filter(a => a !== L && eligible(a))
+    .sort((a, b) => b.voice - a.voice || b.ambition - a.ambition);
+  L.role = 'worker';
+  if (heirs.length) {
+    const heir = heirs[0];
+    journal('<span class="x">constitution</span> &rarr; ' + L.name + ' may no longer rule &middot; ' + heir.name + ' takes the farmhouse');
+    official(L.name + ' <span class="lie">steps down, as the commandments require</span>. ' + heir.name + ' accepts the farmhouse.');
+    crown(heir);
+    banner('THE CONSTITUTION SPEAKS', heir.name + ' takes the farmhouse', C.cold);
+  } else {
+    journal('<span class="x">constitution</span> &rarr; ' + L.name + ' may no longer rule &middot; nobody eligible stands');
+    succession();
+  }
+}
 // constitution
 const constChips = $('constChips');
 constChips.addEventListener('click', (e) => {
@@ -1876,6 +1950,7 @@ constChips.addEventListener('click', (e) => {
     a.grievance = clamp(a.grievance + 0.15, 0, 1);
     a.loyalty = clamp(a.loyalty - 0.15, 0, 1);
   }
+  seatLawfulLeader();
   updatePanels();
 });
 
@@ -1885,7 +1960,11 @@ const tabsEl = document.querySelector('.tabs');
 tabsEl.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   activeTab = b.dataset.tab;
-  [...tabsEl.children].forEach(c => c.classList.toggle('on', c === b));
+  [...tabsEl.children].forEach(c => {
+    const on = c === b;
+    c.classList.toggle('on', on);
+    if (c.getAttribute('role') === 'tab') c.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
   document.querySelectorAll('.tabc').forEach(c => c.classList.toggle('on', c.id === 'tab-' + activeTab));
   updatePanels();
 });
@@ -2652,6 +2731,15 @@ window.F = {
   popupOk: () => { const btn = $('mBtns').firstChild; if (btn) btn.click(); },
   set: (k, v) => { R[k] = v; lastManual[k] = day; syncSliders(); updatePanels(); },
   court: (id) => { const c = COURT.find(x => x.id === id); if (c) c.fn(); },
+  mouthpiece: () => farmMouthpiece(),
+  dilemma: (id) => { const d = DILEMMAS.find(x => x.id === id); if (!d) return false; d.run(); return true; },
+  retire: (name) => {
+    const a = animals.find(x => x.alive && x.name === name);
+    if (!a) return false;
+    kill(a, 'test');
+    succession();
+    return true;
+  },
   state: () => ({ week: day, year: Math.floor(day / YEAR) + 1, season: SEASONS[seasonOf(day)], alive: alive().length,
                   buffer: +bufferDays().toFixed(1), food: +foodStock.toFixed(1), meat: +meatStock.toFixed(0),
                   grass: +grassStock.toFixed(0), water: +waterStock.toFixed(0),
@@ -2730,3 +2818,5 @@ $('beginBtn').addEventListener('click', () => {
 requestAnimationFrame(loop);
 })();
 </script>
+</body>
+</html>
