@@ -24,7 +24,7 @@ export function rationCost(animal: AnimalState, politics: PoliticsState): number
   return isPrivileged(animal, politics) ? 1.25 : 0.7;
 }
 
-export function applyPoliticalPressure(animal: AnimalState, politics: PoliticsState, deltaSeconds: number): void {
+export function applyPoliticalPressure(animal: AnimalState, politics: PoliticsState, deltaSeconds: number, privilegeWeight = 1): void {
   const hungerPressure = Math.max(0, animal.hunger - 0.5);
   const fatiguePressure = Math.max(0, animal.fatigue - 0.65);
   const deprivedByPolicy = politics.rationPolicy === 'privileged' && !isPrivileged(animal, politics) ? 1 : 0;
@@ -33,12 +33,12 @@ export function applyPoliticalPressure(animal: AnimalState, politics: PoliticsSt
 
   animal.grievance = clamp01(
     animal.grievance + hungerPressure * 0.018 * deltaSeconds + fatiguePressure * 0.012 * deltaSeconds +
-    deprivedByPolicy * 0.004 * deltaSeconds - privilegedBenefit * 0.002 * deltaSeconds - recovery * 0.003 * deltaSeconds,
+    deprivedByPolicy * 0.004 * deltaSeconds * privilegeWeight - privilegedBenefit * 0.002 * deltaSeconds * privilegeWeight - recovery * 0.003 * deltaSeconds,
   );
 
   animal.loyalty = clamp01(
     animal.loyalty - hungerPressure * 0.012 * deltaSeconds - fatiguePressure * 0.006 * deltaSeconds -
-    deprivedByPolicy * 0.0025 * deltaSeconds + privilegedBenefit * 0.0015 * deltaSeconds + recovery * 0.001 * deltaSeconds,
+    deprivedByPolicy * 0.0025 * deltaSeconds * privilegeWeight + privilegedBenefit * 0.0015 * deltaSeconds * privilegeWeight + recovery * 0.001 * deltaSeconds,
   );
 
   if (animal.hunger > 0.92) animal.health = clamp01(animal.health - 0.018 * deltaSeconds);

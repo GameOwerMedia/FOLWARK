@@ -1,6 +1,6 @@
 import {createWildlife,tickWildlife,validWildlife,type WildlifeState} from './Wildlife';
 import {createForeign,tickForeign,validForeign,type ForeignState} from './ForeignPolitics';
-import {createProgression,tickProgression,validProgression,laborBonus,type Progression} from './Progression';
+import {createProgression,tickProgression,validProgression,laborBonus,constitutions,type Progression} from './Progression';
 import {isBarrier,isGate,barrierSegment,barrierObstacles} from './Barriers';
 import {createThreats,tickThreats,validThreats,type ThreatState} from './Threats';
 import {calendar,seasonalGrowth} from './Seasons';
@@ -9,7 +9,8 @@ import {roles,aptitude,suited,workEfficiency,roleWorkplace,tickDuty} from './Rol
 import {createSociety,tickSociety,validSociety,mandate,type SocietyState} from './Society';
 import {createDiplomacy,tickDiplomacy,validDiplomacy,onMission,type DiplomacyState} from './Diplomacy';
 import {createRegion,tickRegion,validRegion,type RegionState} from './Region';
-import { createRegime, tickRegime, dailyRegime, validRegime, type RegimeState } from './Regime';
+import {bulletin} from './Chronicle';
+import { createRegime, tickRegime, dailyRegime, validRegime, recordDeaths, type RegimeState } from './Regime';
 import { Navigation, type Point } from './Navigation';
 import { WORLD_WIDTH, WORLD_HEIGHT, decorations, inPond, nearRoad, fenceObstacles, neighborObstacles } from './Landscape';
 import { defaultLaws, recipes, technologies, prerequisites, roadCost, resourceNames, type Laws, type Road, type RoadKind, type Technology } from './Development';
@@ -24,7 +25,7 @@ export type Job = 'harvest'|'wood'|'stone'|'patrol'|'build'|'produce'|'guard'|'c
 export type Building = {id:number; kind:BuildingKind; x:number; y:number; progress:number; stock:number; priority:number; enabled:boolean; production:number; batches:number; level:number};
 export type Resident = AnimalState & {job:Job; target:number|null; path:{x:number;y:number}[]; arrival:AnimalTask; resource:Resource; load:number; destination:Point|null; activityTarget:number|null; heading:number; travel:number; wait:number; patrolStep:number; queue:Point[]; patrolCenter:Point|null; autoBuilder:boolean;forced:boolean;dutyProgress:number};
 export type Chronicle = {day:number; text:string};
-export type Choice = {label:string; effect:Partial<Record<Resource,number>>; calm?:number;trust?:number;fear?:number;integrity?:number};
+export type Choice = {label:string; effect:Partial<Record<Resource,number>>; calm?:number;trust?:number;fear?:number;integrity?:number;harm?:number;truth?:string;cover?:string};
 export type Dilemma = {title:string; text:string; choices:Choice[]};
 type Save = {version:8; wildlife:WildlifeState;foreign:ForeignState;progression:Progression; threats:ThreatState; society:SocietyState; diplomacy:DiplomacyState; region:RegionState; regime:RegimeState; roads:Road[]; laws:Laws; research:Technology[]; scenario:'campaign'|'sandbox'|'survival'; accumulator:number; time:number; economy:ReturnType<typeof createEconomy>; resources:Record<Exclude<Resource,'grain'>,number>; politics:ReturnType<typeof createPolitics>; units:Resident[]; buildings:Building[]; journal:Chronicle[]; built:number; nextId:number; event:Dilemma|null; outcome:string|null};
 export const buildingDefs: Record<BuildingKind,{name:string; art:string; width:number; cost:Partial<Record<Resource,number>>; description:string}> = {
@@ -90,7 +91,7 @@ export class World {
   get day(){return Math.floor((this.time+1e-7)/DAY_SECONDS)+1}
   get calendar(){return calendar(this.time,DAY_SECONDS)}
   get season(){return this.calendar.season}
-  get workRate(){return (this.progression.system==='directorate'?1.12:1)*(this.research.includes('literacy')?1.15:1)*(mandate(this,'industry')?1.12:1)*({rested:.8,balanced:1,intensive:1.3})[this.laws.work]*(this.time<this.regime.forcedUntil?1.35:1)}
+  get workRate(){const system=this.progression.system?constitutions[this.progression.system].work:1;return system*(this.research.includes('literacy')?1.15:1)*(mandate(this,'industry')?1.12:1)*({rested:.8,balanced:1,intensive:1.3})[this.laws.work]*(this.time<this.regime.forcedUntil?1.35:1)}
   get workFatigue(){return ({rested:.65,balanced:1,intensive:1.5})[this.laws.work]*(this.time<this.regime.forcedUntil?1.6:1)}
   get capacity(){return (this.research.includes('preservation')?200:0)+450+this.count('granary')*300+Math.max(0,this.count('barn')-1)*150}
   storageLimit(resource:Resource){return resource==='gold'||resource==='knowledge'?Infinity:resource==='wood'||resource==='stone'?this.capacity*2:this.capacity}
@@ -350,6 +351,8 @@ export class World {
     for(const[k,v]of Object.entries(c.effect))this.set(k as Resource,Math.max(0,this.get(k as Resource)+v));
     for(const a of this.living)a.grievance=clamp(a.grievance-(c.calm??0));
     if(c.trust)this.regime.trust=clamp(this.regime.trust+c.trust);if(c.integrity)this.regime.integrity=clamp(this.regime.integrity+c.integrity);if(c.fear)for(const a of this.living)a.fear=clamp(a.fear+c.fear);
+    if(c.harm){for(const a of [...this.living].filter(a=>!['pig','dog'].includes(a.species)).sort((a,b)=>b.fatigue-a.fatigue||a.id.localeCompare(b.id)).slice(0,2))a.health=clamp(a.health-c.harm);recordDeaths(this)}
+    if(c.truth||c.cover)bulletin(this,this.regime.press==='censored'&&c.cover?c.cover:(c.truth??c.label));
     this.log(c.label);this.event=null;this.economy.grain=Math.min(this.capacity,this.economy.grain);
   }
   tick(elapsed:number){
@@ -408,8 +411,9 @@ export class World {
       }
     }
     for(const a of this.living){
-      a.hunger=clamp(a.hunger+dt*.0025*(this.research.includes('husbandry')?.85:1)*(mandate(this,'solidarity')?.85:1)/(1+this.count('well')*.15));
-      applyPoliticalPressure(a,this.politics,dt);
+      const rules=this.progression.system?constitutions[this.progression.system]:null;
+      a.hunger=clamp(a.hunger+dt*.0025*(rules?.hunger??1)*(this.research.includes('husbandry')?.85:1)*(mandate(this,'solidarity')?.85:1)/(1+this.count('well')*.15));
+      applyPoliticalPressure(a,this.politics,dt,rules?.privilege??1);
       a.grievance=clamp(a.grievance+dt*(this.laws.tax==='high'?.0018:this.laws.tax==='low'?-.001:0));
       if(this.count('infirmary')&&(this.scenario!=='survival'||this.regime.heat>=.4&&this.economy.grain+this.resources.bread>0))a.health=clamp(a.health+dt*.006);
       if(a.health<=0){a.path=[];a.job=null;continue}
@@ -487,7 +491,7 @@ export class World {
     this.separateResidents(dt);
     tickThreats(this,dt);tickWildlife(this,dt);tickProgression(this,dt);
     tickRegime(this,dt);tickRegion(this,dt);tickForeign(this);tickDiplomacy(this,dt);tickSociety(this);
-    this.resources.gold+=dt*({low:.045,normal:.08,high:.16})[this.laws.tax]*this.living.length/12;updateUnrest(this.living,this.politics);
+    this.resources.gold+=dt*({low:.045,normal:.08,high:.16})[this.laws.tax]*this.living.length/12;updateUnrest(this.living,this.politics);this.sanitizeStocks();
     if(this.living.length<6||this.politics.unrest>.8){this.outcome=this.living.length<6?'Folwark opustoszal':'Rewolucja';this.event=null;this.log('Rada utracila kontrole nad folwarkiem.');return}
     if(this.day!==previousDay){
       if(this.scenario==='survival'){dailyRegime(this);return}
@@ -497,6 +501,12 @@ export class World {
       if(this.day===7)this.event={title:'Pierwszy przymrozek',text:'Nocny przymrozek nadchodzi od lasu. Zabezpieczenie stodoly ocali zapasy.',choices:[{label:'Ociepl stodole: 35 drewna',effect:{wood:-35}},{label:'Zatrudnij kupca: 20 monet',effect:{gold:-20}},{label:'Pogodz sie ze strata 55 zboza',effect:{grain:-Math.min(55,this.economy.grain)}}]};
       if(this.day===8&&this.scenario==='campaign'){this.event=null;this.outcome=this.economy.grain>=350&&this.built>=3&&this.politics.unrest<.35?'Wspolna przyszlosc':'Zima przyszla za wczesnie'}
     }
+  }
+  private sanitizeStocks(){
+    const fix=(n:number)=>Number.isFinite(n)?Math.max(0,n):0;
+    this.economy.grain=fix(this.economy.grain);this.economy.fieldGrain=fix(this.economy.fieldGrain);
+    for(const k of Object.keys(this.resources) as Exclude<Resource,'grain'>[])this.resources[k]=fix(this.resources[k]);
+    for(const a of this.units){a.health=clamp(Number.isFinite(a.health)?a.health:0);a.hunger=clamp(Number.isFinite(a.hunger)?a.hunger:0);a.fatigue=clamp(Number.isFinite(a.fatigue)?a.fatigue:0);a.carriedGrain=fix(a.carriedGrain);a.load=fix(a.load)}
   }
   snapshot():Save{
     return JSON.parse(JSON.stringify({version:8,wildlife:this.wildlife,foreign:this.foreign,progression:this.progression,threats:this.threats,society:this.society,diplomacy:this.diplomacy,region:this.region,regime:this.regime,roads:this.roads,laws:this.laws,research:this.research,scenario:this.scenario,accumulator:this.accumulator,time:this.time,economy:this.economy,resources:this.resources,politics:this.politics,units:this.units,buildings:this.buildings,journal:this.journal,built:this.built,nextId:this.nextId,event:this.event,outcome:this.outcome}));
@@ -510,7 +520,7 @@ export class World {
     const text=(v:unknown,max=5000)=>typeof v==='string'&&v.length<=max;
     if(s.units.length>1000||s.buildings.length>3000||s.units.some(a=>!text(a.id,100)||!text(a.name,100)||['strength','health','hunger','fear','loyalty','grievance','courage','docility','ambition','voice','fatigue'].some(k=>!finite(a[k as keyof Resident])||(a[k as keyof Resident] as number)<0||(a[k as keyof Resident] as number)>1)||!finite(a.carryCapacity)||a.carryCapacity<=0||!finite(a.carriedGrain)||a.carriedGrain<0)||new Set(s.units.map(a=>a.id)).size!==s.units.length)throw Error('Nieprawidlowe statystyki mieszkancow.');
     if(s.journal.length>100||s.journal.some(e=>!e||!finite(e.day)||!text(e.text))||!['equal','privileged'].includes(s.politics.rationPolicy)||!finite(s.politics.unrest)||s.outcome!==null&&!text(s.outcome,200))throw Error('Nieprawidlowa kronika lub polityka.');
-    if(s.event!==null&&(!s.event||!text(s.event.title,200)||!text(s.event.text)||!Array.isArray(s.event.choices)||s.event.choices.length<1||s.event.choices.length>10||s.event.choices.some(c=>!c||!text(c.label,500)||!c.effect||Object.entries(c.effect).some(([k,v])=>!Object.hasOwn(resourceNames,k)||!finite(v))||['trust','fear','integrity','calm'].some(k=>c[k as keyof Choice]!==undefined&&!finite(c[k as keyof Choice])))))throw Error('Nieprawidlowe wydarzenie.');
+    if(s.event!==null&&(!s.event||!text(s.event.title,200)||!text(s.event.text)||!Array.isArray(s.event.choices)||s.event.choices.length<1||s.event.choices.length>10||s.event.choices.some(c=>!c||!text(c.label,500)||!c.effect||Object.entries(c.effect).some(([k,v])=>!Object.hasOwn(resourceNames,k)||!finite(v))||['trust','fear','integrity','calm','harm'].some(k=>c[k as keyof Choice]!==undefined&&!finite(c[k as keyof Choice]))||c.harm!==undefined&&((c.harm as number)<0||(c.harm as number)>1)||['truth','cover'].some(k=>c[k as keyof Choice]!==undefined&&!text(c[k as keyof Choice],500)))))throw Error('Nieprawidlowe wydarzenie.');
     const point=(p:Point)=>p&&finite(p.x)&&finite(p.y)&&p.x>=0&&p.y>=0&&p.x<=WIDTH&&p.y<=HEIGHT;
     const nonnegative=(v:unknown)=>finite(v)&&(v as number)>=0;
     if((s.version as number)>=3){

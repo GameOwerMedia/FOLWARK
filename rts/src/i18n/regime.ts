@@ -151,4 +151,29 @@ Pieczenie: -4 zboza, -1 drewna, +6 chleba|Baking: -4 grain, -1 wood, +6 bread
 Wichura zatrzymala Wolny Mlyn.|A storm halted Free Mill.
 Strajk w Czerwonym Folwarku.|A strike at Red Farm.
 Pomoc zywnosciowa moze wznowic prace.|Food aid can restart work.
+Rada nakazala przymusowa zmiane. Praca rosnie, ciala placa.|The council ordered a forced shift. Output rises and bodies pay.
+Straz ranila pracownikow. Porzadek zostal wymuszony.|The guards injured workers. Order was imposed.
+Racje wydano zgodnie z planem. Nikt nie glodowal.|Rations were issued as planned. Nobody went hungry.
+Cztery dni bez racji. Glod zlamal rade.|Four days without rations. Hunger broke the council.
+Wydaj zboze na wspolny stol|Spend grain on the common table
+Rada obiecala poprawe i nie ruszyla zapasow.|The council promised improvement and did not touch the stores.
+Rada oglosila poprawe zaopatrzenia. Miski sie napelnia.|The council announced better supplies. The bowls are filling.
+Dwoch pracownikow nazwano sabotezystami. Straz ich ranila.|Two workers were called saboteurs. The guards injured them.
+Dwoch sabotezystow zostalo pouczonych. Praca trwa.|Two saboteurs were reprimanded. Work continues.
+Kolejna zima pyta, kto dostanie racje, a kto nie.|Another winter asks who will be fed and who will not.
+Rozdaj dodatkowe racje|Issue extra rations
+Rada zachowala zapasy i odmowila dodatkowych racji.|The council kept the stores and refused extra rations.
+Zapasy sa bezpieczne. Wspolnota zrozumiala decyzje.|The stores are safe. The community understood the decision.
+Rada zwyciezyla zime. Straty nie wystapily.|The council defeated winter. There were no losses.
+Kolejna zima zastala folwark bez ciepla, ludzi albo zapasow.|The next winter found the farm without warmth, people or stores.
+Kolejna zima zastala przygotowany folwark. Rachunek nie jest zamkniety.|The next winter found the farm prepared. The account is not closed.
+Druga zima|The second winter
+Rada oglosila doskonalszy porzadek. Sprzeciw nie byl potrzebny.|The council announced a more perfect order. Dissent was unnecessary.
+Rewolucja bez wlasnej karty. Nowa rada nie ufa obietnicom.|A revolution without a charter of your own. The new council does not trust the promises.
+Wystapila z federacji. Niskie zaufanie zerwalo wspolne dostawy.|left the federation. Low trust ended the shared deliveries.
+Sojusznik potwierdzil przyjazn.|The ally confirmed the friendship.
+Niskie zaufanie zerwalo federacje.|Low trust broke the federation.
+Zgromadzenie jednoglosnie potwierdzilo przywodce.|The assembly unanimously confirmed the leader.
+Cztery dni bez pelnych racji koncza rzady glodem. Druga zima wymaga ciepla, osmiu mieszkancow i zapasow.|Four days without full rations end the rule in hunger. The second winter requires warmth, eight residents and stores.
+Kolejna zima. Potrzeba ciepla, osmiu mieszkancow i zapasow.|The next winter. Warmth, eight residents and stores are required.
 `;
