@@ -120,6 +120,16 @@ try {
   });
   await cdp.send('Page.navigate', { url: pageUrl });
   await waitFor(cdp, `!!document.getElementById('beginBtn')`);
+  const doc = await cdp.eval(`({
+    compat: document.compatMode,
+    lang: document.documentElement.lang,
+    viewport: document.querySelector('meta[name="viewport"]')?.getAttribute('content') || '',
+    tabs: [...document.querySelectorAll('.tabs [role="tab"]')].map(b => b.getAttribute('aria-selected'))
+  })`);
+  check(doc.compat === 'CSS1Compat', 'doctype should put the page in standards mode, got ' + doc.compat);
+  check(doc.lang === 'en', 'the page language should be English');
+  check(/width=device-width/.test(doc.viewport), 'a viewport meta is missing');
+  check(doc.tabs.join(',') === 'true,false,false,false,false', 'tabs need aria-selected, got ' + doc.tabs.join(','));
   await cdp.eval(`document.activeElement && document.activeElement.blur()`);
 
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space' });
@@ -169,6 +179,19 @@ try {
   check(started.perks >= 1, 'the leader should be born with a perk');
   check(started.regime.length > 3, 'the regime should be named');
   check(started.bad.length === 0, 'start state has bad numbers: ' + started.bad.join('; '));
+  const books = await cdp.eval(`(() => {
+    const donkeys = window.F.roster().filter(a => a.species === 'donkey').map(a => a.sex);
+    const off = document.getElementById('feedO').innerHTML;
+    return {
+      females: donkeys.filter(s => s === 'f').length,
+      males: donkeys.filter(s => s === 'm').length,
+      dated: /class="t"/.test(off) && /Y\\d/.test(off),
+      mouth: window.F.mouthpiece()
+    };
+  })()`);
+  check(books.females >= 1 && books.males >= 1, 'the founding herd needs a jack and a jenny');
+  check(books.dated, 'the official history should carry a date, like the journal');
+  check(books.mouth === 'Squealer', 'Squealer should read the quota while he is alive, got ' + books.mouth);
 
   await cdp.eval(`(() => {
     window.F.set('elections', 0.9);
@@ -189,6 +212,8 @@ try {
   check(blocked === 'any', 'a second amendment during turmoil should be ignored');
 
   await cdp.eval(`document.querySelector('.tabs button[data-tab="decrees"]').click()`);
+  const tabSel = await cdp.eval(`document.getElementById('tabbtn-decrees').getAttribute('aria-selected') + '/' + document.getElementById('tabbtn-rule').getAttribute('aria-selected')`);
+  check(tabSel === 'true/false', 'opening Decrees should move aria-selected, got ' + tabSel);
   await cdp.eval(`[...document.querySelectorAll('#decrees button')].find(b => /Amnesty/i.test(b.innerText)).click()`);
   const amnesty = await cdp.eval(`document.getElementById('feedJ').innerText`);
   check(/amnesty/i.test(amnesty), 'amnesty should be written in the journal');
@@ -228,6 +253,8 @@ try {
   })()`);
   check(!traded.disabled && traded.after > traded.before, 'the gate should sell meat for grain');
   check(!traded.bad || traded.bad.length === 0, 'trade left bad numbers');
+  const donkeyOffer = await cdp.eval(`[...document.querySelectorAll('#market button')].some(b => /Buy a donkey/i.test(b.innerText))`);
+  check(donkeyOffer, 'the gate should offer a donkey');
 
   await cdp.eval(`document.querySelector('.tabs button[data-tab="build"]').click()`);
   await cdp.eval(`[...document.querySelectorAll('#builds button')].find(b => /Windmill/i.test(b.innerText)).click()`);
@@ -347,6 +374,150 @@ try {
   check(/election/i.test(dogs.title) && /%/.test(dogs.body), 'a dog ballot should be contested, got ' + dogs.title + ' / ' + dogs.body.slice(0, 140));
   check(dogs.leader && dogs.alive >= 8, 'deposing the dog leader should pass the farmhouse on');
   check(dogs.bad.length === 0, 'dog rule left bad numbers: ' + dogs.bad.join('; '));
+
+  // a slider moved on week 0 must stick, grazers must eat a full meadow, and quiet dilemmas get a lie
+  await cdp.send('Page.navigate', { url: pageUrl });
+  await waitFor(cdp, `!!document.getElementById('beginBtn')`);
+  const quiet = await cdp.eval(`(() => {
+    document.getElementById('beginBtn').click();
+    const pig = document.querySelector('#mBody button[data-sp="pig"]');
+    if (!pig) return { err: 'no pig' };
+    pig.click();
+    if (!document.getElementById('spPause').classList.contains('paused')) document.getElementById('spPause').click();
+    const donkeysBefore = window.F.roster().filter(a => a.species === 'donkey').length;
+    window.F.trade('donkey');
+    const donkeysAfter = window.F.roster().filter(a => a.species === 'donkey').length;
+    window.F.set('inequality', 0.05);
+    for (let i = 0; i < 18; i++) window.F.step(1);
+    const locked = document.getElementById('oIneq').textContent;
+    const beforeMouth = window.F.mouthpiece();
+    window.F.retire('Squealer');
+    const afterMouth = window.F.mouthpiece();
+    const alivePig = window.F.roster().some(a => a.name === afterMouth && a.species === 'pig');
+    function take(id, which, phrase) {
+      window.F.dilemma(id);
+      const buttons = [...document.querySelectorAll('#mBtns button')];
+      const btn = buttons[which] || buttons[buttons.length - 1];
+      if (btn) btn.click();
+      return document.getElementById('feedO').innerText.includes(phrase);
+    }
+    const lies = {
+      hens: take('rats', 1, 'cleared the granary'),
+      poison: take('rats', 0, 'Not a grain'),
+      watch: take('fox', 0, 'walked the fence'),
+      pour: take('whiskey', 1, 'poured away')
+    };
+    window.F.dilemma('fox');
+    const riskBtns = [...document.querySelectorAll('#mBtns button')];
+    const risk = riskBtns.find(b => /Risk/i.test(b.textContent)) || riskBtns[riskBtns.length - 1];
+    if (risk) risk.click();
+    const riskText = document.getElementById('feedO').innerText;
+    lies.risk = /sudden illness|found to be nothing/.test(riskText);
+    window.F.set('inequality', 1);
+    let minGrass = 999, maxHunger = 0;
+    for (let i = 0; i < 16; i++) {
+      const r = window.F.step(1);
+      minGrass = Math.min(minGrass, r.grass);
+      for (const a of window.F.roster()) if (['horse','cow','sheep','goat','donkey'].includes(a.species)) maxHunger = Math.max(maxHunger, a.hunger);
+    }
+    return { locked, beforeMouth, afterMouth, alivePig, lies, minGrass, maxHunger: +maxHunger.toFixed(3), bad: window.F.problems(), donkeysBefore, donkeysAfter };
+  })()`);
+  check(quiet.donkeysAfter === quiet.donkeysBefore + 1, 'buying a donkey should add one to the herd');
+  check(quiet.locked === '5', 'a lever moved before the first week should not drift yet, got ' + quiet.locked);
+  check(quiet.beforeMouth === 'Squealer' && quiet.afterMouth !== 'Squealer' && quiet.alivePig, 'a dead Squealer should not keep announcing, got ' + quiet.afterMouth);
+  check(quiet.lies && quiet.lies.hens && quiet.lies.poison && quiet.lies.watch && quiet.lies.pour && quiet.lies.risk, 'dilemma outcomes should reach the official history: ' + JSON.stringify(quiet.lies));
+  check(quiet.minGrass > 100 && quiet.maxHunger < 0.6, 'grazers should not go hungry while the meadow still has grass (grass ' + quiet.minGrass + ', hunger ' + quiet.maxHunger + ')');
+  check(!quiet.bad || quiet.bad.length === 0, 'quiet-farm checks left bad numbers');
+
+  // a hen cannot keep the farmhouse after the commandments say pigs only
+  await cdp.send('Page.navigate', { url: pageUrl });
+  await waitFor(cdp, `!!document.getElementById('beginBtn')`);
+  const law = await cdp.eval(`(() => {
+    document.getElementById('beginBtn').click();
+    document.querySelector('#mBody button[data-sp="hen"]').click();
+    const was = window.F.roster().find(a => a.role === 'leader');
+    document.querySelector('#constChips button[data-r="pigs"]').click();
+    const now = window.F.roster().find(a => a.role === 'leader');
+    const note = document.getElementById('feedJ').innerText;
+    for (let i = 0; i < 8; i++) window.F.step(1);
+    const later = window.F.roster().find(a => a.role === 'leader');
+    return { was: was && was.species, now: now && now.species, later: later && later.species, note, week: window.F.state().week };
+  })()`);
+  check(law.was === 'hen' && law.now === 'pig', 'pigs-only should unseat a hen at once, got ' + law.was + ' → ' + law.now);
+  check(/may no longer rule/i.test(law.note), 'the journal should record the unseating');
+  check(law.later === 'pig', 'the farmhouse should still be a pig after the turmoil starts');
+
+  // collapse must burn the old journal, date, constitution and slider lock
+  await cdp.send('Page.navigate', { url: pageUrl });
+  await waitFor(cdp, `!!document.getElementById('beginBtn')`);
+  const restarted = await cdp.eval(`(async () => {
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    document.getElementById('beginBtn').click();
+    for (let i = 0; i < 40 && !document.querySelector('#mBody button[data-sp="dog"]'); i++) await sleep(30);
+    document.querySelector('#mBody button[data-sp="dog"]').click();
+    for (let i = 0; i < 40 && document.getElementById('modal').classList.contains('on'); i++) await sleep(20);
+    if (!document.getElementById('spPause').classList.contains('paused')) document.getElementById('spPause').click();
+    document.querySelector('.tabs button[data-tab="decrees"]').click();
+    [...document.querySelectorAll('#decrees button')].find(b => /Amnesty/i.test(b.innerText)).click();
+    for (let i = 0; i < 10; i++) window.F.step(1);
+    window.F.set('inequality', 0.9);
+    const oldHeader = document.getElementById('hdrDate').innerText;
+    for (const a of window.F.roster()) if (a.species !== 'dog') window.F.retire(a.name);
+    document.getElementById('spPlus').click();
+    document.getElementById('spPlus').click();
+    document.getElementById('spPlus').click();
+    let title = '';
+    for (let i = 0; i < 120; i++) {
+      await new Promise(r => requestAnimationFrame(r));
+      title = document.getElementById('modal').classList.contains('on') ? document.getElementById('mTitle').textContent : '';
+      if (/History of the Farm/i.test(title)) break;
+    }
+    const journal = [...document.getElementById('feedJ').children].map(n => n.innerText);
+    const official = document.getElementById('feedO').innerText;
+    const officialHtml = document.getElementById('feedO').innerHTML;
+    const chips = [...document.querySelectorAll('#constChips button')].filter(b => b.classList.contains('on')).map(b => b.dataset.r);
+    const snap = {
+      title, week: window.F.state().week,
+      header: document.getElementById('hdrDate').innerText,
+      oldHeader, journal, official, dated: /Y1/.test(officialHtml), chips
+    };
+    const btn = [...document.querySelectorAll('#mBtns button')].pop();
+    if (btn) btn.click();
+    for (let i = 0; i < 40 && !document.querySelector('#mBody button[data-sp="pig"]'); i++) await sleep(20);
+    document.querySelector('#mBody button[data-sp="pig"]').click();
+    if (!document.getElementById('spPause').classList.contains('paused')) document.getElementById('spPause').click();
+    const seen = new Set(window.F.roster().map(a => a.name));
+    let born = 0;
+    let bad = [];
+    let ineqAt72 = null;
+    for (let i = 0; i < 120; i++) {
+      const r = window.F.step(1);
+      if (r.bad && r.bad.length) bad = bad.concat(r.bad);
+      if (r.errs && r.errs.length) return { snap, err: r.errs[0] };
+      for (const a of window.F.roster()) if (!seen.has(a.name)) { seen.add(a.name); born++; }
+      if (i === 71) ineqAt72 = document.getElementById('oIneq').textContent;
+    }
+    const st = window.F.state();
+    return {
+      snap, bad: bad.slice(0, 6), born, ineqAt72, week: st.week, alive: st.alive,
+      ineq: document.getElementById('oIneq').textContent,
+      prop: document.getElementById('oProp').textContent,
+      food: st.food, meat: st.meat, grass: st.grass, water: st.water
+    };
+  })()`);
+  check(/History of the Farm/i.test(restarted.snap && restarted.snap.title), 'an all-dog farm should fall, got ' + (restarted.snap && restarted.snap.title));
+  check(restarted.snap && restarted.snap.week === 0, 'collapse should return the clock to week 0');
+  check(restarted.snap && /Year 1/.test(restarted.snap.header) && /Week 1/.test(restarted.snap.header), 'the date plaque should not keep the fallen year, got ' + (restarted.snap && restarted.snap.header) + ' (was ' + (restarted.snap && restarted.snap.oldHeader) + ')');
+  check(restarted.snap && restarted.snap.journal.length === 1 && /collapse/i.test(restarted.snap.journal[0]), 'the journal should burn down to the collapse line, got ' + JSON.stringify(restarted.snap && restarted.snap.journal));
+  check(restarted.snap && restarted.snap.chips.join(',') === 'pigs', 'a new rebellion should not keep the old constitution tile, got ' + (restarted.snap && restarted.snap.chips));
+  check(restarted.snap && /different/i.test(restarted.snap.official) && restarted.snap.dated && !/amnesty/i.test(restarted.snap.official), 'the official history should start clean and dated');
+  check(Number(restarted.ineqAt72) >= 22, 'a slider moved in the fallen farm should not lock drift in the next one, got ' + restarted.ineqAt72);
+  check(restarted.week >= 100 && restarted.alive <= 46 && restarted.alive >= 8, 'a 120-week run should stay inside the population cap, got week ' + restarted.week + ' alive ' + restarted.alive);
+  check(restarted.food >= 0 && restarted.meat >= 0 && restarted.grass >= 0 && restarted.water >= 0, 'stocks went negative in the long run');
+  check(restarted.born > 0, 'someone should be born across 120 weeks');
+  check(!restarted.bad || restarted.bad.length === 0, 'long run bad numbers: ' + (restarted.bad || []).join('; '));
+  check(!restarted.err, restarted.err || '');
+
   check(cdp.errors.length === 0, 'console errors: ' + cdp.errors.join(' | '));
 
   if (failures.length) {
@@ -354,7 +525,7 @@ try {
     for (const f of failures) console.error('  - ' + f);
     process.exitCode = 1;
   } else {
-    console.log('smoke ok — choose, levers, constitution, decrees, election, herd, build, market, court, a full year, pause, dog ballot');
+    console.log('smoke ok — choose, levers, constitution, decrees, election, herd, build, market, court, a full year, pause, dog ballot, restart, succession, chronicles');
   }
 } catch (err) {
   console.error('smoke crashed: ' + (err && err.stack || err));
