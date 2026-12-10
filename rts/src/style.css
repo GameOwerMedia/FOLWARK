@@ -189,7 +189,7 @@ select{min-width:0;max-width:100%;background:#1b241b;color:#d8dec9;border:1px so
 .survival-panel h3,.propaganda-panel h3{font-size:19px;margin:18px 0 10px}
 .survival-panel ul{padding-left:16px;font-size:11px;line-height:1.7;color:#cdd4be}
 .mission-order{border-left:3px solid #a9c09c;padding:8px 0 8px 12px;margin:18px 0}
-.mission-order strong{font-size:8px;color:#b7d4ac}.mission-order p{margin:5px 0;color:#eef0d9}
+.mission-order strong{font-size:11px;letter-spacing:.04em;color:#b7d4ac}.mission-order p{margin:5px 0;color:#eef0d9}
 .political-meter{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:10px}
 .political-meter>span{width:100px;flex:none}.political-meter meter{flex:1;min-width:15px;height:7px}.political-meter b{width:33px;font-size:10px;text-align:right}
 .regime-select{display:grid;gap:7px;font-size:10px;margin:15px 0}.regime-select select{width:100%;font-size:11px}
@@ -234,7 +234,114 @@ select{min-width:0;max-width:100%;background:#1b241b;color:#d8dec9;border:1px so
 .recruit>div{flex-wrap:wrap}.election-panel svg,.embassy-panel svg,.role-panel svg{width:18px;height:18px;flex-shrink:0}
 
 @media(max-width:700px) and (min-height:650px){
- .play-layout:has(.side-tabs button:not([data-tab="unit"]).active){grid-template-rows:minmax(140px,1.25fr) minmax(120px,1fr)}
+ .play-layout:has(.side-tabs button:not([data-tab="unit"]).active){grid-template-rows:minmax(200px,1.35fr) minmax(150px,.85fr)}
  .play-layout:has(.side-tabs button:not([data-tab="unit"]).active) .map-tools{flex-direction:row}
  .play-layout:has(.side-tabs button:not([data-tab="unit"]).active) .minimap-wrap{display:none}
 }
+
+/* Readable HUD. Later rules win over the compact sizes above. */
+:root{--muted:#c8c6b4}
+#shell{grid-template-rows:auto auto minmax(0,1fr) auto}
+.topbar{min-height:0;align-items:center}
+.brand span:not(.atlas):not(.brand-seal){font-size:11px;letter-spacing:.04em;color:#ddd8c4}
+.resource div>span{font-size:11px;letter-spacing:.04em;color:#ddd8c4}
+.chapter-header{width:auto;max-width:240px;min-width:0}
+#chapter-label{font-size:11px;color:#ead7a6}
+#chapter-title{font:18px/1.25 Georgia,serif}
+#map-weather{font-size:12px;color:#d5e6ea}
+.top-tools{max-width:none;flex-wrap:wrap;row-gap:4px}
+#paused-banner{position:static;transform:none;font:700 11px/1 Manrope,Arial,sans-serif;letter-spacing:.08em;color:#f6e2b8;background:#3c321c;border:1px solid #e4c27a;border-radius:99px;padding:5px 8px}
+.crisis-bar{min-height:40px;height:auto;padding:8px 16px;gap:10px 16px;flex-wrap:wrap;font-size:13px;line-height:1.35;color:#e4eee6}
+#crisis-objective{line-height:1.35}
+#crisis-heat,#crisis-deadline{font-size:13px}
+#crisis-unrest{display:none;color:#f0c7b6;white-space:nowrap}
+#mode-banner{font-size:14px;z-index:4}
+.world-caption{left:auto;right:16px;bottom:16px;z-index:2;width:max-content;max-width:min(440px,calc(100% - 230px));justify-content:flex-start;gap:6px 14px;padding:7px 10px;background:#1c221bf2;border:1px solid #b79a5c;font-size:12px;line-height:1.35;color:#f4ecd4;text-shadow:none}
+.world-caption span{min-width:0}
+.mini-title{font-size:11px;letter-spacing:.04em;color:#f0e2c0}
+.minimap-wrap{z-index:2}
+.map-tools{z-index:6}
+#build-tray{z-index:5}
+.map-tools button{width:34px;height:34px}
+.side-tabs button{height:auto;min-height:48px;padding:8px 4px;font-size:12px;line-height:1.15;white-space:normal;text-align:center}
+.eyebrow,.section-heading{font-size:11px;letter-spacing:.04em}
+.section-heading b,.goal,.goal b,.unrest>div,.unrest>span,.stat,.cargo,.current-task,.unit-role{font-size:12px}
+.stat>span{width:78px}
+.day-row span{font-size:11px}
+.day-row b{font-size:16px}
+.survival-panel p,.propaganda-panel p,.neighbors-panel p,.mission-summary p,.journal p,.building-summary p,.settlement-summary p,.recipe,.policy-impact{font-size:13px}
+.muted,.research-panel p,.economy-panel h3 small{font-size:12px}
+.wide-action,.policy-options button,.edict button,.neighbor-actions button,.danger-action{font-size:13px}
+.political-meter{font-size:12px}
+.political-meter>span{width:118px;line-height:1.3}
+.political-meter b{font-size:12px;width:auto;min-width:36px}
+.speed-controls button{font-size:12px}
+select,textarea,input{font-size:13px}
+select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #edce85;outline-offset:3px}
+.commandbar{padding:10px 16px 12px;align-items:center}
+#toast.show{animation-duration:4.6s}
+.order-buttons button{height:36px}
+.order-hint{margin:7px 0 0;min-height:1.3em;font-size:12px;line-height:1.35;color:#f0e1be}
+.footer-actions button{font-size:12px;min-height:36px}
+#roster{scrollbar-color:#c6b27a #20241c}
+.roster-area{position:relative}
+.roster-area::after{content:"";position:absolute;right:0;bottom:4px;width:22px;height:52px;background:linear-gradient(90deg,#1a1e1800,#1a1e18);pointer-events:none}
+.sidebar{scrollbar-color:#c6b27a #20241c}
+.sidebar #toast{font-size:13px;line-height:1.4;background:#322c1d;border:1px solid #c6a86a;border-left:3px solid #e0bb6b;color:#f6edd4}
+#build-tray{scrollbar-color:#c6b27a #20241c}
+.build-grid b{font-size:12px;line-height:1.3}
+.cost>span,.road-tools button{font-size:12px}
+.road-tools{flex-wrap:wrap}
+.road-tools button{flex:1 1 auto;min-width:0;white-space:normal;text-align:center}
+button.ack{border-color:#f0d48a;background:#4c452c}
+meter::-moz-meter-bar{background:#91b07c}
+.gold::-moz-meter-bar{background:#c3a565}
+.blue::-moz-meter-bar{background:#6c9ba2}
+.red::-moz-meter-bar{background:#bd7160}
+.unrest meter::-moz-meter-bar{background:#c18058}
+dialog{overflow:auto}
+#start-menu[data-screen="main"] .menu-edition,.menu-edition{font-size:12px;letter-spacing:.06em}
+@media(hover:hover) and (pointer:fine){
+ .top-tools button,.map-tools button,.order-buttons button,.compact-actions button,.queue-row button[title],.speed-controls button{position:relative}
+ .top-tools button:hover::after,.map-tools button:hover::after,.order-buttons button:hover::after,.compact-actions button:hover::after,.queue-row button[title]:hover::after,.speed-controls button:hover::after{content:attr(title);position:absolute;z-index:30;width:max-content;max-width:220px;padding:6px 8px;background:#1c201bf7;color:#f6edd6;border:1px solid #c6a86a;font:12px/1.35 Manrope,Arial,sans-serif;white-space:normal;pointer-events:none;box-shadow:0 6px 18px #0008}
+ .order-buttons button:hover::after,.compact-actions button:hover::after{left:50%;bottom:calc(100% + 8px);transform:translateX(-50%)}
+ .order-buttons button:nth-child(6n+1):hover::after{left:0;transform:none}
+ .order-buttons button:nth-child(6n):hover::after{left:auto;right:0;transform:none}
+ .top-tools button:hover::after,.speed-controls button:hover::after{left:auto;right:0;top:calc(100% + 6px);transform:none}
+ .map-tools button:hover::after{right:calc(100% + 8px);top:50%;transform:translateY(-50%)}
+}
+@media(min-width:1600px){.play-layout{grid-template-columns:minmax(0,1fr) 380px}.chapter-header{max-width:280px}}
+@media(max-width:700px){
+ #crisis-unrest{display:inline}
+ .play-layout{grid-template-rows:minmax(210px,1.35fr) minmax(148px,.8fr)}
+ .topbar{padding:6px 10px;gap:4px 8px}
+ .brand h1{font-size:22px}
+ .brand>div{flex-direction:column;align-items:flex-start;gap:1px}
+ .resources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;width:100%;padding-top:2px}
+ .resource{min-width:0;gap:4px}
+ .resource div{min-width:0}
+ .resource b{font-size:15px}
+ .resource div>span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+ .chapter-header{max-width:none}
+ #chapter-title{font-size:15px}
+ #map-weather{font-size:12px}
+ .crisis-bar{padding:6px 10px;font-size:12px;gap:4px 10px}
+ .top-tools{width:100%;max-width:100%;justify-content:flex-start}
+ .top-tools>button,.speed-controls button,.map-tools button{width:36px;height:36px}
+ .speed-controls button,#day-clock{font-size:13px}
+ .side-tabs{height:auto}
+ .side-tabs button{min-height:34px;font-size:11px;padding:6px 3px}
+ .commandbar{grid-template-columns:minmax(0,1fr) minmax(0,128px);grid-template-rows:auto auto;padding:8px}
+ .orders .section-heading{font-size:11px;margin-bottom:4px}
+ .order-buttons button{height:36px}
+ .order-hint{font-size:11px}
+ .footer-actions{width:auto}
+ .footer-actions button{height:auto;min-height:32px;font-size:11px;white-space:normal;text-align:center;padding:4px}
+ .world-caption{left:132px;right:8px;bottom:8px;max-width:none;width:auto;flex-direction:column;align-items:flex-start;gap:2px;font-size:11px;padding:5px 7px}
+ .world-caption span:last-child{display:inline}
+ .minimap-wrap{width:120px}
+ .mini-title{font-size:10px}
+ .build-grid b,.cost>span,.road-tools button{font-size:11px}
+ #build-tray{max-height:68%}
+}
+.world-caption span:last-child{display:inline}

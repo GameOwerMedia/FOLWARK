@@ -243,4 +243,7 @@ Kampania wymagala 350 zboza, trzech nowych budynkow i niepokojow ponizej 35%.|Th
 nowych budynkow|new buildings
 niepokojow|unrest
 Graj dalej w trybie swobodnym|Continue in sandbox
+Wybierz mieszkanca, aby wydac rozkaz.|Select a resident to give an order.
+Wskaz rozkaz albo kliknij mape prawym przyciskiem.|Choose an order, or right-click the map.
+Wskaz rozkaz.|Choose an order.
 `;
